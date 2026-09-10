@@ -1,0 +1,12 @@
+schema: "classroom50/repo-config/v1"
+classroom: "se"
+assignment: "project"
+owner:
+  username: "mikelin001"
+  id: 127004296
+  accepted_at: "2026-09-10T18:30:56Z"
+source:
+  owner: "CSCI-40500-77100-Fall-2026"
+  owner_id: 324125850
+  repo: "Project"
+  branch: "main"
