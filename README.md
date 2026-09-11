@@ -1,16 +1,28 @@
 # Team Project
 
-> Replace this file's placeholders with your own content. Everything in angle
-> brackets is a prompt, not text to keep.
 
-**Group:** <group name>
 
-**Members:** <name (GitHub handle)>, <name (GitHub handle)>, ...
+**Group:** <Group 2>
+
+**Members:** <Elion Prelvukaj(prelvukajelion)>, <ryan lui(ryanlui13)>, <Mike Lin (mikelin001)>, <YuHin Hau (YuHinHau)>, <Ayden Rodriguez (Ayden-Rod)>
 
 ## Product Vision
 
-<One paragraph. For whom, what problem, and why this is worth building. See
-Engineering Software Products ch. 1.>
+  **LocalGather**
+
+  A simple subscription platform for people who run small local events.
+
+  # Product Vision
+
+  **For** people who run small local events, like workshop hosts, class instructors, and neighborhood clubs,
+
+  **who** find the big ticketing sites too complicated and too expensive for small gatherings, where their events get buried under large corporate ones,
+
+  **LocalGather** is a simple subscription platform for creating event pages, tracking RSVPs, and handling ticket sales,
+
+  **unlike** large ticketing platforms that take a cut of every ticket and focus on big events instead of local ones.
+
+  **Our product** uses a low subscription price instead of per-ticket fees, and helps people find events happening near them.
 
 ## Running It
 
