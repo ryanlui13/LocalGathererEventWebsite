@@ -8,9 +8,7 @@
 
 ## Product Vision
 
-  **LocalGather**
-
-    A simple subscription platform for people who run small local events.
+  **LocalGather** - A simple subscription platform for people who run small local events.
 
   **For** people who run small local events, like workshop hosts, class instructors, and neighborhood clubs,
 
