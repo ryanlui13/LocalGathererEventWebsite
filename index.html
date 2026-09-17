@@ -2,91 +2,135 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <title></title>
+        <title>LocalGather</title>
         <link rel="stylesheet" href="/index.css">
-        <script src="/javascript.js" defer></script>   
+        <script src="/javascript.js" defer></script>
     </head>
 
     <body>
+        <h1>LocalGather</h1>
+
         <section>
             <div id="zip-filter">
-
+                <label for="zip-input">Zip Code</label>
+                <input type="text" id="zip-input" placeholder="Enter zip code">
             </div>
 
             <div id="event-type-filter">
-
+                <label for="event-type-select">Event Type</label>
+                <select id="event-type-select">
+                    <option>All</option>
+                    <option>Workshop</option>
+                    <option>Class</option>
+                    <option>Club Meetup</option>
+                </select>
             </div>
         </section>
 
         <section>
             <div id="date-filter">
                 <h2>Date Filter</h2>
-                <li>
-                    <ul>Today</ul>
-                    <ul>Monday - Friday</ul>
-                    <ul>Saturday - Sunday</ul>
-                    <p>Enter a start date</p>
-                    <p>Enter an end date</p>
-                </li>
+                <ul>
+                    <li>Today</li>
+                    <li>Monday - Friday</li>
+                    <li>Saturday - Sunday</li>
+                </ul>
+                <label for="start-date">Enter a start date</label>
+                <input type="date" id="start-date">
+                <label for="end-date">Enter an end date</label>
+                <input type="date" id="end-date">
             </div>
-            
+            <button type="button" id="search-button">Search</button>
         </section>
+
         <!-- Hobby -->
         <section>
-            <div id="current-zip-recs">Hobby preferences for current zip code 
-                <h1> CURRENT ZIP CODE</h1>
-                <div id="current-zip-hobby">
-                    <h2> Hooby 1</h2>
-                    <!-- carasel of suggestions -->
+            <div id="current-zip-recs">
+                <h2>Hobby preferences for current zip code</h2>
+                <h3>11111</h3>
+                <div class="current-zip-hobby">
+                    <h4>Hiking</h4>
+                    <ul>
+                        <li>Trailblazers Group</li>
+                        <li>Weekend Summit Club</li>
+                    </ul>
                 </div>
 
-                <div id="current-zip-hobby">
-                    <h2> Hooby 2</h2>
-                    <!-- carasel of suggestions -->
+                <div class="current-zip-hobby">
+                    <h4>Painting</h4>
+                    <ul>
+                        <li>Watercolor Circle</li>
+                        <li>Canvas & Coffee</li>
+                    </ul>
                 </div>
 
-                <div id="current-zip-hobby">
-                    <h2> Hooby 3</h2>
-                    <!-- carasel of suggestions -->
+                <div class="current-zip-hobby">
+                    <h4>Board Games</h4>
+                    <ul>
+                        <li>Tabletop Tuesdays</li>
+                        <li>Strategy Society</li>
+                    </ul>
                 </div>
 
-                <div id="current-zip-hobby">
-                    <h2> Hooby 4</h2>
-                    <!-- carasel of suggestions -->
+                <div class="current-zip-hobby">
+                    <h4>Cooking</h4>
+                    <ul>
+                        <li>Home Chefs Collective</li>
+                        <li>Baking Basics Meetup</li>
+                    </ul>
                 </div>
 
-                <div id="current-zip-hobby">
-                    <h2> Hooby 5</h2>
-                    <!-- carasel of suggestions -->
+                <div class="current-zip-hobby">
+                    <h4>Photography</h4>
+                    <ul>
+                        <li>Shutterbugs Club</li>
+                        <li>Street Photo Walk</li>
+                    </ul>
                 </div>
             </div>
 
-            
-            <div id="desired-zip-recs">Hobby preferences for desired zip code 
-                <h1> CURRENT ZIP CODE</h1>
-                <div id="desired-zip-hobby">
-                    <h2> Hooby 1</h2>
-                    <!-- carasel of suggestions -->
+
+            <div id="desired-zip-recs">
+                <h2>Hobby preferences for desired zip code</h2>
+                <h3>22222</h3>
+                <div class="desired-zip-hobby">
+                    <h4>Hiking</h4>
+                    <ul>
+                        <li>City Trail Runners</li>
+                        <li>Sunrise Hikers</li>
+                    </ul>
                 </div>
 
-                <div id="desired-zip-hobby">
-                    <h2> Hooby 2</h2>
-                    <!-- carasel of suggestions -->
+                <div class="desired-zip-hobby">
+                    <h4>Painting</h4>
+                    <ul>
+                        <li>Downtown Art Studio</li>
+                        <li>Sketch & Sip</li>
+                    </ul>
                 </div>
 
-                <div id="desired-zip-hobby">
-                    <h2> Hooby 3</h2>
-                    <!-- carasel of suggestions -->
+                <div class="desired-zip-hobby">
+                    <h4>Board Games</h4>
+                    <ul>
+                        <li>Meeple Meetup</li>
+                        <li>Game Night Club</li>
+                    </ul>
                 </div>
 
-                <div id="desired-zip-hobby">
-                    <h2> Hooby 4</h2>
-                    <!-- carasel of suggestions -->
+                <div class="desired-zip-hobby">
+                    <h4>Cooking</h4>
+                    <ul>
+                        <li>Neighborhood Supper Club</li>
+                        <li>Knife Skills Workshop</li>
+                    </ul>
                 </div>
 
-                <div id="desired-zip-hobby">
-                    <h2> Hooby 5</h2>
-                    <!-- carasel of suggestions -->
+                <div class="desired-zip-hobby">
+                    <h4>Photography</h4>
+                    <ul>
+                        <li>Skyline Shooters</li>
+                        <li>Portrait Practice Group</li>
+                    </ul>
                 </div>
             </div>
         </section>
@@ -99,8 +143,16 @@
                     <th>Hobby</th>
                 </tr>
                 <tr>
-                    <td id="recommended-group">-</td>
-                    <td id="hobby">-</td>
+                    <td>Trailblazers Group</td>
+                    <td>Hiking</td>
+                </tr>
+                <tr>
+                    <td>Watercolor Circle</td>
+                    <td>Painting</td>
+                </tr>
+                <tr>
+                    <td>Tabletop Tuesdays</td>
+                    <td>Board Games</td>
                 </tr>
             </table>
         </section>

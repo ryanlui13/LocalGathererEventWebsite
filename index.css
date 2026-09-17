@@ -1,29 +1,34 @@
-.zip-filter {
+body {
+    background-color: #ffffff;
+    color: #000000;
+    font-family: sans-serif;
+    margin: 2rem;
+}
+
+h1, h2, h3 {
+    color: #000000;
+}
+
+section {
+    border: 1px solid #000000;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+#zip-filter,
+#event-type-filter {
     display: flex;
     flex-direction: row;
+    gap: 1rem;
 }
 
-.event-type-filter {
-    display: flex;
-    flex-direction: row;
+table {
+    border-collapse: collapse;
+    width: 100%;
 }
 
-.date-filter {
-
-}
-
-.current-zip-recs {
-
-}
-
-.current-zip-hobby {
-
-}
-
-.desired-zip-recs {
-
-}
-
-.desired-zip-hobby {
-    
+th, td {
+    border: 1px solid #000000;
+    padding: 0.5rem;
+    text-align: left;
 }
