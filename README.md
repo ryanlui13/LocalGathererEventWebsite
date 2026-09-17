@@ -20,6 +20,14 @@
 
   **Our product** uses a low subscription price instead of per-ticket fees, and helps people find events happening near them.
 
+## Prototype
+Users interact with the provided input fields:
+* Zip code: Simulates the users location to find an event location
+* Start date: Earliest date to view events for
+* End date: Latest date in their search window
+
+Allowing users to view a catalog of localized and time relevant events.
+
 ## Running It
 
 <How a reader who has never seen this repo gets it running. Assume nothing.>
