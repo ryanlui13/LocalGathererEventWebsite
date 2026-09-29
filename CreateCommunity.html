@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="community.css">
+  <title>Create Community</title>
+</head>
+<body>
+  <h1>Create a Community</h1>
+  <p class="subtitle">Create a space for people who share your interests. Give your community 
+	a name, choose a category, and decide who can join. You can add an icon, rules, and more details anytime.</p>
+	
+  <h2>Enter your community infomation</h2>
+  <p> <p>
+	<form>
+		<div>
+			<label>Community Icon</label>
+			<div class="upload-box">Upload</div>
+
+			<input type="file" name="icon" accept="image/*">
+		</div>
+
+
+		<div>
+			<label>Community name (max 50 words)</label>
+			<input type="text" name="name" maxlength="50" required>
+		</div>
+
+		<div>
+		<label>Description (max 500 words)</label>
+			<div>
+				<textarea name="description" maxlength="300" required></textarea>
+			</div>
+		<div>
+		
+		<div>
+			<label>Category</label>
+			<select name="category" required>
+				<option value="">Choose one</option>
+				<option>Gaming</option>
+				<option>Study</option>
+				<option>Sports</option>
+				<option>Other</option>
+			</select>	
+	</div>
+		
+	<div>
+		<label>Privacy</label>
+		<div class="radio-group">
+			<label><input type="radio" name="privacy" value="public" checked> Public</label>
+			<label><input type="radio" name="privacy" value="restricted"> Restricted</label>
+			<label><input type="radio" name="privacy" value="private"> Private</label>
+		</div>
+	</div>
+		<button type="submit">Submit</button>
+	</form>
+	<a href="index.html" class="btn"> back to main page</a>
+
+</body>
+</html>
