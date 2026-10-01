@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>My Account - LocalGather</title>
+        <link rel="stylesheet" href="account.css">
+    </head>
+
+    <body>
+        <h1>LocalGather</h1>
+        <a href="index.html" class="btn">Back to Home</a>
+
+        <!-- Profile -->
+        <section id="profile">
+            <h2>My Profile</h2>
+
+            <div id="profile-view">
+                <div class="icon-box">photo</div>
+                <p><strong>Name:</strong> <span id="view-name">Jordan Smith</span></p>
+                <p><strong>Email:</strong> <span id="view-email">jordan.smith@example.com</span></p>
+                <p><strong>Home Zip Code:</strong> <span id="view-zip">11111</span></p>
+                <p><strong>Bio:</strong> <span id="view-bio">Hiking enthusiast and weekend watercolor painter.</span></p>
+                <button type="button" id="edit-profile-button" onclick="toggleProfileEdit()">Edit Profile</button>
+            </div>
+
+            <form id="profile-edit-form" style="display: none;">
+                <div>
+                    <label for="edit-name">Name</label>
+                    <input type="text" id="edit-name" value="Jordan Smith">
+                </div>
+                <div>
+                    <label for="edit-email">Email</label>
+                    <input type="email" id="edit-email" value="jordan.smith@example.com">
+                </div>
+                <div>
+                    <label for="edit-zip">Home Zip Code</label>
+                    <input type="text" id="edit-zip" value="11111">
+                </div>
+                <div>
+                    <label for="edit-bio">Bio</label>
+                    <textarea id="edit-bio">Hiking enthusiast and weekend watercolor painter.</textarea>
+                </div>
+                <button type="button" onclick="saveProfile()">Save Changes</button>
+                <button type="button" onclick="toggleProfileEdit()">Cancel</button>
+            </form>
+        </section>
+
+        <!-- Event Reservations -->
+        <section id="reservations">
+            <h2>My Event Reservations</h2>
+            <p class="subtitle">Events you've RSVP'd to. Cancel a reservation if your plans change.</p>
+
+            <table>
+                <tr>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Zip Code</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+                <tr>
+                    <td>City Trail Runners</td>
+                    <td>2026-10-04</td>
+                    <td>22222</td>
+                    <td class="status-confirmed">Confirmed</td>
+                    <td><button type="button" onclick="cancelReservation(this)">Cancel RSVP</button></td>
+                </tr>
+                <tr>
+                    <td>Sketch &amp; Sip</td>
+                    <td>2026-10-11</td>
+                    <td>22222</td>
+                    <td class="status-confirmed">Confirmed</td>
+                    <td><button type="button" onclick="cancelReservation(this)">Cancel RSVP</button></td>
+                </tr>
+                <tr>
+                    <td>Game Night Club</td>
+                    <td>2026-09-20</td>
+                    <td>22222</td>
+                    <td class="status-cancelled">Past Event</td>
+                    <td></td>
+                </tr>
+            </table>
+        </section>
+
+        <!-- Communities -->
+        <section id="communities">
+            <h2>My Communities</h2>
+            <p class="subtitle">Communities you've joined. Leave one anytime, or find new ones from the home page.</p>
+
+            <div class="icon-grid">
+                <div class="community-card">
+                    <div class="icon-box">icon</div>
+                    <p>Trailblazers Group</p>
+                    <button type="button" onclick="leaveCommunity(this)">Leave</button>
+                </div>
+
+                <div class="community-card">
+                    <div class="icon-box">icon</div>
+                    <p>Watercolor Circle</p>
+                    <button type="button" onclick="leaveCommunity(this)">Leave</button>
+                </div>
+
+                <div class="community-card">
+                    <div class="icon-box">icon</div>
+                    <p>Tabletop Tuesdays</p>
+                    <button type="button" onclick="leaveCommunity(this)">Leave</button>
+                </div>
+            </div>
+
+            <br>
+            <a href="index.html" class="btn">Find more communities</a>
+        </section>
+
+        <!-- Friends -->
+        <section id="friends">
+            <h2>My Friends</h2>
+            <p class="subtitle">People you've connected with through shared events and communities.</p>
+
+            <div>
+                <label for="friend-search">Find friends</label>
+                <input type="text" id="friend-search" placeholder="Search by name">
+                <button type="button" id="friend-search-button">Search</button>
+            </div>
+
+            <h3>Friends (<span id="friend-count">3</span>)</h3>
+            <div class="icon-grid" id="friends-list">
+                <div class="friend-card">
+                    <div class="icon-box">icon</div>
+                    <p>Alex Rivera</p>
+                    <button type="button" onclick="removeFriend(this)">Remove</button>
+                </div>
+
+                <div class="friend-card">
+                    <div class="icon-box">icon</div>
+                    <p>Sam Okafor</p>
+                    <button type="button" onclick="removeFriend(this)">Remove</button>
+                </div>
+
+                <div class="friend-card">
+                    <div class="icon-box">icon</div>
+                    <p>Priya Desai</p>
+                    <button type="button" onclick="removeFriend(this)">Remove</button>
+                </div>
+            </div>
+
+            <h3>Pending Friend Requests</h3>
+            <div class="icon-grid" id="friend-requests">
+                <div class="friend-card">
+                    <div class="icon-box">icon</div>
+                    <p>Morgan Lee</p>
+                    <button type="button" onclick="acceptFriend(this)">Accept</button>
+                    <button type="button" onclick="declineFriend(this)">Decline</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Account Settings -->
+        <section id="settings">
+            <h2>Account Settings</h2>
+
+            <div class="settings-row">
+                <input type="checkbox" id="notify-events" checked>
+                <label for="notify-events">Email me about new events in my zip code</label>
+            </div>
+            <div class="settings-row">
+                <input type="checkbox" id="notify-friends" checked>
+                <label for="notify-friends">Email me when a friend RSVPs to an event</label>
+            </div>
+            <div class="settings-row">
+                <input type="checkbox" id="notify-community">
+                <label for="notify-community">Email me about activity in my communities</label>
+            </div>
+
+            <button type="button" id="change-password-button">Change Password</button>
+            <button type="button" id="logout-button">Log Out</button>
+        </section>
+
+        <script>
+            function toggleProfileEdit() {
+                const view = document.getElementById("profile-view");
+                const form = document.getElementById("profile-edit-form");
+                const editing = form.style.display === "none";
+                view.style.display = editing ? "none" : "flex";
+                form.style.display = editing ? "block" : "none";
+            }
+
+            function saveProfile() {
+                document.getElementById("view-name").textContent = document.getElementById("edit-name").value;
+                document.getElementById("view-email").textContent = document.getElementById("edit-email").value;
+                document.getElementById("view-zip").textContent = document.getElementById("edit-zip").value;
+                document.getElementById("view-bio").textContent = document.getElementById("edit-bio").value;
+                toggleProfileEdit();
+            }
+
+            function cancelReservation(button) {
+                const row = button.closest("tr");
+                const statusCell = row.querySelector("td:nth-child(4)");
+                statusCell.textContent = "Cancelled";
+                statusCell.className = "status-cancelled";
+                button.remove();
+            }
+
+            function leaveCommunity(button) {
+                const card = button.closest(".community-card");
+                card.classList.add("left");
+                button.textContent = "Left";
+                button.disabled = true;
+            }
+
+            function removeFriend(button) {
+                const card = button.closest(".friend-card");
+                card.remove();
+                const list = document.getElementById("friends-list");
+                document.getElementById("friend-count").textContent = list.children.length;
+            }
+
+            function acceptFriend(button) {
+                const card = button.closest(".friend-card");
+                const name = card.querySelector("p").textContent;
+                card.remove();
+
+                const list = document.getElementById("friends-list");
+                const newCard = document.createElement("div");
+                newCard.className = "friend-card";
+                newCard.innerHTML =
+                    '<div class="icon-box">icon</div><p>' + name + '</p>' +
+                    '<button type="button" onclick="removeFriend(this)">Remove</button>';
+                list.appendChild(newCard);
+                document.getElementById("friend-count").textContent = list.children.length;
+            }
+
+            function declineFriend(button) {
+                button.closest(".friend-card").remove();
+            }
+        </script>
+    </body>
+</html>
