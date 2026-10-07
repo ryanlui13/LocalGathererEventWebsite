@@ -15,17 +15,43 @@ below.>
 
 ```mermaid
 graph TD
-    subgraph Presentation
-        ui[Browser UI]
+    subgraph Browser UI
+        browser[Web Browser]
     end
-    subgraph Application
-        api[Your API]
+    subgraph UI Management
+        account[Account Page]
+        addEvent[Add Events Page]
+        index[Index - Main Page]
     end
-    subgraph Data
-        db[(Database)]
+    subgraph Configuration Services
+        dbPath[DB File Path]
+        nycAPI[NYC Open Data API]
+        mapsAPI[Google Maps API]
+        sendGrid[SendGrid - Password Recovery Emails]
     end
-    ui --> api
-    api --> db
+    subgraph App Services
+        recommend[Recommendation - Ranking by Interest]
+        hashing[Password Hashing]
+        dbCommunication[Database Communication: JS - DB - Heap Rank]
+    end
+    subgraph Integrated Services
+        Integrated[To be defined]
+    end
+    subgraph Shared Infrastructure
+    seed[(Seed Database File - Dataset)]
+    end
+    browser --> account
+    browser --> addEvent
+    browser --> index
+    account --> hashing
+    account --> dbCommunication
+    addEvent --> dbCommunication
+    index --> recommend
+    dbCommunication --> seed
+    dbPath --> dbCommunication
+    nycAPI --> dbCommunication
+    mapsAPI --> dbCommunication
+    sendGrid --> account
 ```
 
 ## Qualities
