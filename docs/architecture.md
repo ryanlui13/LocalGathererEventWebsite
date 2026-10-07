@@ -56,8 +56,42 @@ graph TD
 
 ## Qualities
 
-<The non-functional qualities you decided matter most, per Table 4.2 and
-Figure 4.4, and what you traded away to get them.>
+The main nonfunctional qualities currently identified for LocalGather are:
+
+### Security
+LocalGather should protect user account information and browser-to-server communication.
+
+Current security considerations include:
+- Passwords are hashed before being stored in the database.
+- Password recovery uses secure, time-limited reset tokens.
+- HTTPS/TLS is used for browser-to-server traffic.
+- Parameterized SQL queries, such as through SQLAlchemy, are used to reduce SQL injection risk.
+- User input is escaped in the React frontend to reduce cross-site scripting risk.
+
+### Performance
+LocalGather should return event search and recommendation results quickly.
+
+Current performance considerations include:
+- Frequently filtered database columns such as `zip_code`, `event_date`, and `hobby_id` should be indexed.
+- FastAPI asynchronous endpoints should be used so concurrent requests can be handled efficiently.
+- Frequently requested data may be cached if the number of users grows.
+
+### Maintainability / Product Lifetime
+The project should be easy to update as features or infrastructure change.
+
+Current considerations include:
+- FastAPI and JavaScript are being used as the web architecture.
+- SQLAlchemy is used so a local SQLite database can later be moved to a full cloud SQL database without rewriting the application logic.
+- Data-loading and cleaning helpers using Pandas can be reused across datasets.
+- Ranking logic can be reused across recommendation features.
+
+### Compatibility
+The system should work with common software and standard data formats.
+
+Current considerations include:
+- The web application should work across major browsers and operating systems.
+- REST API endpoints return JSON, which allows integration with services such as Google Maps.
+- The data pipeline accepts standard CSV files so new datasets can be processed without changing the database schema.
 
 ## Decisions
 
