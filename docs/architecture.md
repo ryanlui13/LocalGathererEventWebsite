@@ -69,3 +69,7 @@ Table 4.8, belong here too.>
 | Decision | Alternatives considered | Why this one |
 | --- | --- | --- |
 | <decision> | <what else> | <reasoning> |
+| Use Single-Factor JWT authentication w/ password hashing and standard username/password login.|  Mandatory MFA with a limited session time. | Avoid forcing users to go through multi-factor verification when signing in. Users can sign up quickly. It's efficient to use so more people will still use our website. |
+| Clean and store all data being used for our project locally in SQL database tables. | Fetch live data from live API's every time a user makes a request.  | Minimize API latency and have reliable system avaliability. |
+| Keep entire database under 10 MB | Run a standalone database server in cloud | minimize storage overhead and eliminate cloud database hosting expenses. |
+|Use heaps to provide personalized user recommendations. | Use deep learning models like pytorch to provide recommendations. | Reduce complexity and memory overhead. |
