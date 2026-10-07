@@ -76,6 +76,14 @@ Current performance considerations include:
 - FastAPI asynchronous endpoints should be used so concurrent requests can be handled efficiently.
 - Frequently requested data may be cached if the number of users grows.
 
+### Accessibility 
+LocalGather should present its capabilities in an intuitive manner that is easy for anyone to comprehend.
+
+Current accessibility considerations include:
+- Front End UI features that presents attendable events and additional information in an organized manner.
+- Separate webpages that allow for a user to RSVP for events and alter their personal information.
+- Filter individuals with similar interests as a user to promote community and engagement. 
+
 ### Maintainability / Product Lifetime
 The project should be easy to update as features or infrastructure change.
 
