@@ -31,12 +31,12 @@ graph TD
     end
     subgraph App Services
         recommend[Recommendation - Ranking by Interest]
-        hashing[Password Hashing]
+        hashing[Password Hashing/Recovery]
         dbCommunication[Database Communication: JS - DB - Heap Rank]
     end
-    subgraph Integrated Services
-        Integrated[To be defined]
-    end
+    %%subgraph Integrated Services
+       %% Integrated[To be defined]
+    %%end
     subgraph Shared Infrastructure
     seed[(Seed Database File - Dataset)]
     end
@@ -44,14 +44,13 @@ graph TD
     browser --> addEvent
     browser --> index
     account --> hashing
-    account --> dbCommunication
     addEvent --> dbCommunication
     index --> recommend
-    dbCommunication --> seed
-    dbPath --> dbCommunication
-    nycAPI --> dbCommunication
-    mapsAPI --> dbCommunication
-    sendGrid --> account
+    recommend --> mapsAPI
+    hashing --> sendGrid
+    dbCommunication --> dbPath
+    dbCommunication --> nycAPI
+    dbPath --> seed
 ```
 
 ## Qualities
