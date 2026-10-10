@@ -28,6 +28,36 @@ Users interact with the provided input fields:
 
 Allowing users to view a catalog of localized and time relevant events.
 
+## Docker
+
+### Prerequisites
+
+1. Install [Docker Desktop](https://www.docker.com/get-started/) 
+
+(on Windows, it requires **WSL2** and **Virtual Machine Platform** enabled)
+
+### Run the published image
+
+0. If an image already exists:
+```
+docker pull mikelin001/se-project:1.0
+```
+1. Pull/Start the container:
+```bash
+docker run -d -p 8080:80 --name se-project mikelin001/se-project:1.0
+```
+
+Docker downloads the image from Docker Hub automatically if you don't have it.
+
+2. Open http://localhost:8080 in your browser
+
+3. To stop and remove the container:
+
+```
+docker stop se-project    #stops the container
+docker rm se-project    #removes the container
+docker rmi mikelin001/se-project:1.0 (Optional)   #removes the image
+```
 ## Running It
 
 <How a reader who has never seen this repo gets it running. Assume nothing.>
