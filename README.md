@@ -2,9 +2,9 @@
 
 
 
-**Group:** <Group 2>
+**Group:** Group 2
 
-**Members:** <Elion Prelvukaj(prelvukajelion)>, <ryan lui(ryanlui13)>, <Mike Lin (mikelin001)>, <YuHin Hau (YuHinHau)>, <Ayden Rodriguez (Ayden-Rod)>
+**Members:** Elion Prelvukaj(prelvukajelion), ryan lui(ryanlui13), Mike Lin (mikelin001), YuHin Hau (YuHinHau), Ayden Rodriguez (Ayden-Rod)
 
 ## Product Vision
 
@@ -27,6 +27,10 @@ Users interact with the provided input fields:
 * End date: Latest date in their search window
 
 Allowing users to view a catalog of localized and time relevant events.
+
+## Running It
+
+How a reader who has never seen this repo gets it running. Assume nothing.
 
 ## Docker
 
@@ -58,9 +62,6 @@ docker stop se-project    #stops the container
 docker rm se-project    #removes the container
 docker rmi mikelin001/se-project:1.0 (Optional)   #removes the image
 ```
-## Running It
-
-<How a reader who has never seen this repo gets it running. Assume nothing.>
 
 ```
 <commands>
