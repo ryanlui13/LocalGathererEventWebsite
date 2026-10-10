@@ -1,0 +1,11 @@
+.git
+.github
+.gitignore
+.classroom50.yaml
+.dockerignore
+Dockerfile
+README.md
+docs
+data
+seed_data.py
+sqlite.db
