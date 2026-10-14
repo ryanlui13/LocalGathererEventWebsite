@@ -67,6 +67,14 @@ docker rmi mikelin001/se-project:1.0 (Optional)   #removes the image
 <commands>
 ```
 
+### Docker
+
+<How to run your published Docker image: the `docker run` command, plus the ports, volumes, and environment variables it needs, if any.>
+
+```
+<commands>
+```
+
 ## Testing
 
 <How to run the tests, and what they cover.>
