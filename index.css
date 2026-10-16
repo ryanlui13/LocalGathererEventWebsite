@@ -1,16 +1,16 @@
 body {
-    background-color: #ffffff;
-    color: #000000;
+    background-color: #fff;
+    color: #000;
     font-family: sans-serif;
     margin: 2rem;
 }
 
 h1, h2, h3 {
-    color: #000000;
+    color: #000;
 }
 
 section {
-    border: 1px solid #000000;
+    border: 1px solid #000;
     padding: 1rem;
     margin-bottom: 1rem;
 }
@@ -28,7 +28,7 @@ table {
 }
 
 th, td {
-    border: 1px solid #000000;
+    border: 1px solid #000;
     padding: 0.5rem;
     text-align: left;
 }
@@ -55,12 +55,10 @@ th, td {
   height: 100px;
   border: 2px solid #999;
   border-radius: 10px;
-
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 10px;
-
   color: #666;
   font-size: 16px;
   cursor: pointer;
