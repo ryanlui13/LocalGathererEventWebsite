@@ -97,100 +97,110 @@
                 <div class="desired-zip-hobby">
                     <h4>Hiking</h4>
                     <ul>
-                        <li>City Trail Runners</li>
+                        <li>City Trail Runners<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
-                        <li>Sunrise Hikers</li>
+                        </li>
+                        <li>Sunrise Hikers<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
+                        </li>
                     </ul>
                 </div>
 
                 <div class="desired-zip-hobby">
                     <h4>Painting</h4>
                     <ul>
-                        <li>Downtown Art Studio</li>
+                        <li>Downtown Art Studio<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
-                        <li>Sketch &amp; Sip</li>
+                        </li>
+                        <li>Sketch &amp; Sip<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
+                        </li>
                     </ul>
                 </div>
 
                 <div class="desired-zip-hobby">
                     <h4>Board Games</h4>
                     <ul>
-                        <li>Meeple Meetup</li>
+                        <li>Meeple Meetup<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
-                        <li>Game Night Club</li>
+                        </li>
+                        <li>Game Night Club<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
+                        </li>
                     </ul>
                 </div>
 
                 <div class="desired-zip-hobby">
                     <h4>Cooking</h4>
                     <ul>
-                        <li>Neighborhood Supper Club</li>
+                        <li>Neighborhood Supper Club<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
-                        <li>Knife Skills Workshop</li>
+                        </li>
+                        <li>Knife Skills Workshop<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
+                        </li>
                     </ul>
                 </div>
 
                 <div class="desired-zip-hobby">
                     <h4>Photography</h4>
                     <ul>
-                        <li>Skyline Shooters</li>
+                        <li>Skyline Shooters<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
-                        <li>Portrait Practice Group</li>
+                        </li>
+                        <li>Portrait Practice Group<br>
                         <button type="button" onclick="SaveRSVP(this)">RSVP</button>
                         <script>
                             function SaveRSVP(button) {
                               button.innerHTML = "RSVP Saved";
                             }
                           </script>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -199,9 +209,10 @@
         <section>
             <h2>Suggested groups based on your hobbies are...</h2>
             <table>
+                <tbody>
                 <tr>
-                    <th>Group</th>
-                    <th>Hobby</th>
+                    <th scope="col">Group</th>
+                    <th scope="col">Hobby</th>
                 </tr>
                 <tr>
                     <td>Trailblazers Group</td>
@@ -215,6 +226,7 @@
                     <td>Tabletop Tuesdays</td>
                     <td>Board Games</td>
                 </tr>
+                </tbody>
             </table>
         </section>
 
@@ -237,10 +249,10 @@
                 </p>
             </div>
             <div>
-                <label>Search a community<label>
+                <label for="community">Search a community</label>
                 <input type="text" id="community">
             </div>
-            <button type="button" id="search-button">Search</button>
+            <button type="button" id="community-search-button">Search</button>
 
             <h3>Recommandation</h3>
             <div class="icon-grid">

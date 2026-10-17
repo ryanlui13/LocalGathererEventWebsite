@@ -41,7 +41,7 @@
                     <label for="edit-bio">Bio</label>
                     <textarea id="edit-bio">Hiking enthusiast and weekend watercolor painter.</textarea>
                 </div>
-                <button type="button" onclick="saveProfile()">Save Changes</button>
+                <button type="submit" onclick="saveProfile(); return false;">Save Changes</button>
                 <button type="button" onclick="toggleProfileEdit()">Cancel</button>
             </form>
         </section>
@@ -52,12 +52,13 @@
             <p class="subtitle">Events you've RSVP'd to. Cancel a reservation if your plans change.</p>
 
             <table>
+                <tbody>
                 <tr>
-                    <th>Event</th>
-                    <th>Date</th>
-                    <th>Zip Code</th>
-                    <th>Status</th>
-                    <th></th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Zip Code</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"></th>
                 </tr>
                 <tr>
                     <td>City Trail Runners</td>
@@ -80,6 +81,7 @@
                     <td class="status-cancelled">Past Event</td>
                     <td></td>
                 </tr>
+                </tbody>
             </table>
         </section>
 
