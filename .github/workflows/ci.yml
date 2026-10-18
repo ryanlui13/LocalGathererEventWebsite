@@ -47,8 +47,3 @@ jobs:
 
       - name: Run tests
         run: npm test
-        
-      - name: Run tests
-        run: |
-          echo "TODO: replace with the project's real test command."
-          exit 1
