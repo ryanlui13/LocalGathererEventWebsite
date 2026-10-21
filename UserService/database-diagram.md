@@ -1,3 +1,5 @@
+# User Service Database
+'''mermaid
 erDiagram
     Credentials ||--|| Profiles : "has one"
 
@@ -12,3 +14,4 @@ erDiagram
         string DisplayName
         string Introduction "nullable"
     }
+'''
