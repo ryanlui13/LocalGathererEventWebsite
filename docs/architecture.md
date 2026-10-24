@@ -31,18 +31,21 @@ graph TD
     end
     subgraph App Services
         recommend[Recommendation - Ranking by Interest]
-        hashing[Password Hashing/Recovery]
+        hashing[Password Recovery]
         dbCommunication[Database Communication: JS - DB - Heap Rank]
     end
-    %%subgraph Integrated Services
-       %% Integrated[To be defined]
-    %%end
+    subgraph Integrated Services
+        userService[User Service - ASP.NET Core: sign-up, login, profiles, password hashing]
+        userDB[(User Service PostgreSQL - Credentials, Profiles)]
+    end
     subgraph Shared Infrastructure
     seed[(Seed Database File - Dataset)]
     end
     browser --> account
     browser --> addEvent
     browser --> index
+    account -->|HTTP + JSON| userService
+    userService --> userDB
     account --> hashing
     addEvent --> dbCommunication
     index --> recommend
