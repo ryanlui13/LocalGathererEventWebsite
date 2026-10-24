@@ -73,7 +73,6 @@ docker rmi mikelin001/se-project:1.0 (Optional)   #removes the image
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md).
 See [docs/architecture.md](docs/architecture.md) and, for the microservice,
 [docs/microservice.md](docs/microservice.md).
 
