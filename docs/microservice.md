@@ -30,7 +30,7 @@ Profiles {
 ```
 ## API
 
-**Base URL:** `http://<public-address>:<port>`
+**Base URL:** `http://18.220.210.24:8080`
 
 All requests and responses use JSON. Requests with a body must include the header
 `Content-Type: application/json`.
@@ -58,7 +58,7 @@ Creates a new user account and a matching profile.
 **Example**
 
 ```bash
-curl -i -X POST http://<public-address>:<port>/signup \
+curl -i -X POST http://18.220.210.24:8080/signup \
   -H "Content-Type: application/json" \
   -d '{"email":"adrian@test.com","password":"password123","displayName":"Adrian"}'
 ```
