@@ -14,6 +14,8 @@ Using C#, because ASP.Net Core is among the faster web framework, and provide st
 The service provides endpoints for sign-up, login, profiles and password changes. The Profiles in the database store public information such as the display name and introduction. The UserCredential contains the password logic. Its constructor hashes the password with BCrypt, MatchPassword verifies a login attempt against the stored hash, and ChangePassword replaces the hash only after the current password is verified. Those sensitive information, the email and password hash, is stored only in the Credentials tables. It is used internally by the microservice to check logins and change passwords, and no endpoint returns it, so other parts of the application never see it.
 
 ```mermaid
+erDiagram
+    Credentials ||--|| Profiles : "has one"
 Credentials {
     int UserID PK "auto-generated (identity)"
     string Email UK "unique, lowercase"
