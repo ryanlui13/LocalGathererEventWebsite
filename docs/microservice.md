@@ -7,6 +7,7 @@ A separate PostgreSQL database for the service, because a microservice must own 
 Using synchronous HTTP calls, because user need a immediately result.
 Using BCrypt for password, because it provide a hash algorithm designed for password, without store the actual passowrd.
 Using C#, because ASP.Net Core is among the faster web framework, and provide strong framework support on routing and JSON handling. 
+Using AWS to host. It containerized and the AWS host the docker, and using docker to run the microservice.
 
 
 ## Design
