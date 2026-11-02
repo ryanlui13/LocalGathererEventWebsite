@@ -1,6 +1,9 @@
 import httpx
 from fastapi import FastAPI, HTTPException
 
+#include the password microservices components 
+
+
 app = FastAPI()
 USER_SERVICE_URL = "http://localhost:8080"  # or your deployed C# service URL
 
@@ -24,4 +27,48 @@ async def create_login(payload: dict):
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Login failed")
         return response.json()
+
+#get profile
+app.get("/api/profiles/{user_id}")
+async def get_userPorfile(user_id: int):
+    async with httpx.AsyncClient() as client:
+        #get the response 
+        response = await client.get(f"{USER_SERVICE_URL}/profiles/{user_id}")
+
+        #check response status 
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
+        
+        return response.json()
+
+#post password change
+app.post("/api/change-password/")
+async def change_password(payload: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(f"{USER_SERVICE_URL}/change-password", json=payload)
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
+
+        return {"message": "Password was changed!"}
+
+#update profile display
+app.put("/api/profiles/{user_id}")
+async def update_profileDisplay(user_id: int, payload: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(f"{USER_SERVICE_URL}/profiles", json=payload)
+
+        #check status code
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
+
+        #check if theres data to return
+        if response.content:
+            return response.json()
+
+        return {"message": "Profile updated!"}
+        
+
+
+
 
