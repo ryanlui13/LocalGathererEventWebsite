@@ -1,4 +1,4 @@
-import o
+import os
 from pathlib import Path
 from seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
 
