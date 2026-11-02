@@ -64,6 +64,95 @@ curl -i -X POST http://18.220.210.24:8080/signup \
   -d '{"email":"adrian@test.com","password":"password123","displayName":"Adrian"}'
 ```
 
+###  POST /login
+
+Verify the user's email and password
+
+**Request body**
+ Field | Type | Required | Description |
+|---|---|---|---|
+| `email` | string | Yes | Email must be associated with the account |
+| `password` | string | Yes | Verify plaintext password against password hashed |
+
+**Responses**
+
+| Status | Meaning | Example body |
+|---|---|---|
+| `200 OK` | Account created | `{"userID": 1}` |
+| `401 Unauthorized` | Email doesn't exist in database or wrong password | `""` |
+
+```bash
+curl -i -X POST http://18.220.210.24:8080/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"adrian@test.com","password":"password123"}'
+```
+
+## GET /profiles/{userId}
+
+Get the user's profile.
+
+**Request body**
+No request body.
+
+**Responses**
+| Status | Meaning | Example body |
+|---|---|---|
+| `200 OK` | Profile found | `{"userID": 1, "displayName": "Adrian", "introduction": "Hello"}` |
+| `404 Not Found` | Porfile doesn't exist | `"No such profile exists."` |
+
+```bash
+curl -i -GET http://18.220.210.24:8080/profiles/1 \
+  -H "Content-Type: application/json" \
+  -d '{"email":"adrian@test.com","password":"password123","displayName":"Adrian"}'
+```
+
+## POST /change-password
+Change user's password after verifying the current password. 
+
+**Request Body**
+ Field | Type | Required | Description |
+|---|---|---|---|
+| `email` | string | Yes | Email of the account being updated |
+| `oldPassword` | string | Yes | User's current password. verify they own the account | 
+|`newPassword` | string | Yes | New password must be at least 8 characters long. |
+
+**Responses**
+
+| Status | Meaning | Example body |
+|---|---|---|
+| `200 OK` | Password was changed | `` |
+| `400 Bad Request` | New password is too short or oldPassword doesn't match the user's oldPassword hash | `"Old Password is wrong."` |
+| `404 Not Found` | No account exists with this email| `"No account with that email."`|
+
+```bash
+curl -i -X POST http://18.220.210.24:8080/change-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"adrian@test.com","oldPassword":"password123","newPassword":"newsecurepassword123"}'
+```
+
+## PUT /profiles/userID
+
+Update the display name and/or change the user introduction. 
+
+**Request Body**
+
+ Field | Type | Required | Description |
+|---|---|---|---|
+| `displayName` | string | No | Update the display name for user profile.|
+| `introduction` | string | No | Update user introduction for profile. |
+
+**Responses**
+| Status | Meaning | Example body |
+|---|---|---|
+| `200 OK` | Profile is updated. | `` |
+| `404 Not Found` | Return if no profile exists for userID | `"No account with this email."` |
+
+```bash
+curl -i -X PUT http://18.220.210.24:8080/profiles/1 \
+  -H "Content-Type: application/json" \
+  -d '{"email":"adrian@test.com","oldPassword":"password123","newPassword":"newsecurepassword123"}'
+```
+
 ## Characteristics
 
 It only handles user account information, password, and profiles. It uses its own PostgreSQL database to store profiles and passwords that it separates from the main app’s database, and no other part reads it directly. Also it is independently deployed, while it owns its folder, dockerfile and compose file, and can be rebuilt without affecting the main application or other services. The service uses C# and PostgreSQL while the main app uses Python and different databases, and they still work together because they communicate through JSON. Finally the only thing the main system needs to know is the API to send structured information to the microservice.
