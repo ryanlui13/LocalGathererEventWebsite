@@ -1,5 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 
+//event data for addevent page 
+public class EventItem
+{
+    [Key]
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Date { get; set; } = "";
+    public string Time { get; set; } = "";
+    public string ZipCode { get; set; } = "";
+    public int Capacity { get; set; }
+    public string Description { get; set; } = "";
+    public int UserId { get; set; } // Links the event to the creator
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<PasswordDb>(opt =>
@@ -124,6 +138,46 @@ app.MapPut("/profiles/{userId}", async(int UserID, ChangeProfile req, PasswordDb
 
     return Results.Ok();
 
+});
+
+//create event (addevents page security feature)
+//POST /events/{user_id}
+//take in user id as input
+//check if user's entered password matches w/ the hashed password in db 
+//return success or error based on whether it worked.
+//if successful, let the user post event.
+//if not successful, tell user to retenter the password.
+app.MapPost("/events/{userID}", async (int UserID, EventCreateRequest request, AppDbContext db) =>
+{
+    //find user
+    var user = await db.Users.FindAsync(userId);
+    if (user == null)
+    {
+        return Results.NotFound("User not found.");
+    }
+
+    //check if entered password 
+    if (!cred.MatchPassword(request.Password))
+    {
+        return Results.BadRequest("Incorrect password. Please re-enter your password.");
+    }
+
+    //database 
+    var newEvent = new EventItem
+    {
+        Title = request.Title,
+        Date = request.Date,
+        Time = request.Time,
+        ZipCode = request.ZipCode,
+        Capacity = request.Capacity,
+        Description = request.Description,
+        UserId = userId
+    };
+
+    db.Events.Add(newEvent);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { message = "Event created successfully!", eventId = newEvent.Id });
 });
 
 app.Run();

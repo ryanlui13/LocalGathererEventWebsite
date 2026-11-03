@@ -1,9 +1,6 @@
 import httpx
 from fastapi import FastAPI, HTTPException
 
-#include the password microservices components 
-
-
 app = FastAPI()
 USER_SERVICE_URL = "http://localhost:8080"  # or your deployed C# service URL
 
@@ -67,8 +64,16 @@ async def update_profileDisplay(user_id: int, payload: dict):
             return response.json()
 
         return {"message": "Profile updated!"}
-        
 
+#create event re-authenticate path
+app.post("/api/events/{user_id}")
+async def post_event(user_id: int, payload: dict):
+    async with httpx.AsyncClient() as client:
+        #check api route
+        response = await client.post(f"{USER_SERVICE_URL}/events/{user_id}", json=payload)
 
+        #if valid, create the event
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
 
-
+        return response.json()
