@@ -186,3 +186,5 @@ record SignupRequest(string Email, string Password, string DisplayName);
 record LoginRequest(string Email, string Password);
 record ChangePasswordRequest(string Email, string OldPassword, string NewPassword);
 record ChangeProfile(string? DisplayName, string? Introduction);
+
+record EventCreateRequest(string Title, string Date, string Time, string ZipCode, int Capacity, string Description, string Password);
