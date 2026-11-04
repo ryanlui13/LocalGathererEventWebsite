@@ -1,0 +1,9 @@
+# Gateway (programPath.py)
+fastapi==0.162.0
+httpx==0.28.1
+uvicorn==0.54.0
+
+# Seed data and tests (seed_data.py, main.py)
+pandas==3.1.1
+sqlalchemy==2.1.8
+pytest==9.2.0
