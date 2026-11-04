@@ -9,9 +9,12 @@
 
     <body>
         <h1>LocalGather</h1>
+        <div class="auth-bar">
+            <span id="login-status" class="login-status">You are not logged in.</span>
+            <button type="button" class="logout-button" style="display: none;">Log Out</button>
+        </div>
         <a href="index.html" class="btn">Back to Home</a>
 
-        <p id="login-status">You are not logged in.</p>
 
         <section id="login">
             <h2>Log In</h2>
@@ -47,7 +50,6 @@
             </form>
         </section>
 
-        <button type="button" id="logout-button" style="display: none;">Log Out</button>
 
         <script src="app.js"></script>
     </body>

@@ -105,18 +105,44 @@ async function postJson(path, payload) {
     return { ok: response.ok, text };
 }
 
-function showLoginStatus() {
+async function showLoginStatus() {
     const status = document.getElementById("login-status");
-    const logout = document.getElementById("logout-button");
+    const logouts = document.querySelectorAll(".logout-button");
+    const userId = getUserId();
+
+    // Hide any "Log In" links while logged in.
+    document.querySelectorAll(".login-link").forEach(function(link) {
+        link.style.display = userId ? "none" : "";
+    });
+    logouts.forEach(function(button) {
+        button.style.display = userId ? "inline-block" : "none";
+    });
     if (!status) {
         return;
     }
-    const userId = getUserId();
-    status.textContent = userId
-        ? `You are logged in (user id ${userId}).`
-        : "You are not logged in.";
-    if (logout) {
-        logout.style.display = userId ? "inline-block" : "none";
+
+    status.classList.toggle("logged-in", Boolean(userId));
+    if (!userId) {
+        status.textContent = "You are not logged in.";
+        return;
+    }
+
+    const cachedName = localStorage.getItem("displayName");
+    status.textContent = "\u25CF Logged in as " + (cachedName || "user " + userId);
+
+    // Look up the display name so the banner can greet the user by name.
+    try {
+        const response = await fetch(`${API_BASE}/profiles/${userId}`);
+        if (response.ok) {
+            const profile = await response.json();
+            const name = profile.displayName || profile.DisplayName;
+            if (name) {
+                localStorage.setItem("displayName", name);
+                status.textContent = "\u25CF Logged in as " + name;
+            }
+        }
+    } catch (error) {
+        console.error("Could not load profile name:", error);
     }
 }
 
@@ -145,6 +171,7 @@ if (loginForm) {
         });
         if (data) {
             localStorage.setItem("userId", data.userID);
+            localStorage.removeItem("displayName");
             showLoginStatus();
         }
     });
@@ -161,18 +188,24 @@ if (signupForm) {
         });
         if (data) {
             localStorage.setItem("userId", data.userID);
+            localStorage.removeItem("displayName");
             showLoginStatus();
             alert("Account created. You are now logged in.");
         }
     });
 }
 
-const logoutButton = document.getElementById("logout-button");
-if (logoutButton) {
-    logoutButton.addEventListener("click", function() {
+// Delegated so it works even if this script loads before the button exists.
+document.addEventListener("click", function(event) {
+    if (event.target && event.target.classList && event.target.classList.contains("logout-button")) {
         localStorage.removeItem("userId");
+        localStorage.removeItem("displayName");
         showLoginStatus();
-    });
-}
+    }
+});
 
-showLoginStatus();
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", showLoginStatus);
+} else {
+    showLoginStatus();
+}
