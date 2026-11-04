@@ -92,3 +92,87 @@ if (eventForm) {
         }
     });
 }
+
+// ---- Sign up / log in -------------------------------------------------
+
+async function postJson(path, payload) {
+    const response = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const text = await response.text();
+    return { ok: response.ok, text };
+}
+
+function showLoginStatus() {
+    const status = document.getElementById("login-status");
+    const logout = document.getElementById("logout-button");
+    if (!status) {
+        return;
+    }
+    const userId = getUserId();
+    status.textContent = userId
+        ? `You are logged in (user id ${userId}).`
+        : "You are not logged in.";
+    if (logout) {
+        logout.style.display = userId ? "inline-block" : "none";
+    }
+}
+
+async function handleAuth(path, payload) {
+    try {
+        const result = await postJson(path, payload);
+        if (!result.ok) {
+            alert("Failed: " + result.text);
+            return null;
+        }
+        return JSON.parse(result.text);
+    } catch (error) {
+        console.error("Network error:", error);
+        alert("Failed to connect to the backend server.");
+        return null;
+    }
+}
+
+const loginForm = document.getElementById("login-form");
+if (loginForm) {
+    loginForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const data = await handleAuth("/login", {
+            Email: document.getElementById("login-email").value,
+            Password: document.getElementById("login-password").value
+        });
+        if (data) {
+            localStorage.setItem("userId", data.userID);
+            showLoginStatus();
+        }
+    });
+}
+
+const signupForm = document.getElementById("signup-form");
+if (signupForm) {
+    signupForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const data = await handleAuth("/signup", {
+            DisplayName: document.getElementById("signup-name").value,
+            Email: document.getElementById("signup-email").value,
+            Password: document.getElementById("signup-password").value
+        });
+        if (data) {
+            localStorage.setItem("userId", data.userID);
+            showLoginStatus();
+            alert("Account created. You are now logged in.");
+        }
+    });
+}
+
+const logoutButton = document.getElementById("logout-button");
+if (logoutButton) {
+    logoutButton.addEventListener("click", function() {
+        localStorage.removeItem("userId");
+        showLoginStatus();
+    });
+}
+
+showLoginStatus();
