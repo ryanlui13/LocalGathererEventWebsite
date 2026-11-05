@@ -1,19 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 
-//event data for addevent page 
-public class EventItem
-{
-    [Key]
-    public int Id { get; set; }
-    public string Title { get; set; } = "";
-    public string Date { get; set; } = "";
-    public string Time { get; set; } = "";
-    public string ZipCode { get; set; } = "";
-    public int Capacity { get; set; }
-    public string Description { get; set; } = "";
-    public int UserId { get; set; } // Links the event to the creator
-}
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<PasswordDb>(opt =>
@@ -79,9 +65,9 @@ app.MapPost("/login", async (LoginRequest req, PasswordDb db) =>
 // Retrieves the public profile of the specified user.
 // Returns:  200 OK with the profile
 //           404 Not Found if no profile exists
-app.MapGet("/profiles/{userId}", async(int UserID, PasswordDb db) => 
+app.MapGet("/profiles/{userId}", async(int userId, PasswordDb db) => 
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(t => t.UserID == UserID);
+    var cred = await db.Profiles.FirstOrDefaultAsync(t => t.UserID == userId);
     if (cred is null) return Results.NotFound("No such profile exists");
 
     return Results.Ok(cred);
@@ -122,9 +108,9 @@ app.MapPost("/change-password", async(ChangePasswordRequest req, PasswordDb db)=
 // Request:  ChangeProfile (DisplayName?, Introduction?)
 // Returns:  200 OK on success
 //           404 Not Found if no profile exists
-app.MapPut("/profiles/{userId}", async(int UserID, ChangeProfile req, PasswordDb db) =>
+app.MapPut("/profiles/{userId}", async(int userId, ChangeProfile req, PasswordDb db) =>
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(c => c.UserID == UserID);
+    var cred = await db.Profiles.FirstOrDefaultAsync(c => c.UserID == userId);
 
     if (cred is null) return Results.NotFound("No account with that email.");
 
@@ -140,29 +126,27 @@ app.MapPut("/profiles/{userId}", async(int UserID, ChangeProfile req, PasswordDb
 
 });
 
-//create event (addevents page security feature)
-//POST /events/{user_id}
-//take in user id as input
-//check if user's entered password matches w/ the hashed password in db 
-//return success or error based on whether it worked.
-//if successful, let the user post event.
-//if not successful, tell user to retenter the password.
-app.MapPost("/events/{userID}", async (int UserID, EventCreateRequest request, AppDbContext db) =>
+// POST /events/{userId}
+// Creates an event after re-authenticating the user (security feature).
+// The user must re-enter their password; it is checked against the stored
+// BCrypt hash before anything is saved.
+// Request:  EventCreateRequest (Title, Date, Time, ZipCode, Capacity, Description, Password)
+// Returns:  200 OK with the new event id
+//           400 Bad Request if the title is missing
+//           401 Unauthorized if the password is incorrect
+//           404 Not Found if the user does not exist
+app.MapPost("/events/{userId}", async (int userId, EventCreateRequest request, PasswordDb db) =>
 {
-    //find user
-    var user = await db.Users.FindAsync(userId);
-    if (user == null)
-    {
+    var cred = await db.Credentials.FirstOrDefaultAsync(c => c.UserID == userId);
+    if (cred is null)
         return Results.NotFound("User not found.");
-    }
 
-    //check if entered password 
-    if (!cred.MatchPassword(request.Password))
-    {
-        return Results.BadRequest("Incorrect password. Please re-enter your password.");
-    }
+    if (string.IsNullOrEmpty(request.Password) || !cred.MatchPassword(request.Password))
+        return Results.Text("Incorrect password. Please re-enter your password.", statusCode: 401);
 
-    //database 
+    if (string.IsNullOrWhiteSpace(request.Title))
+        return Results.BadRequest("Event title is required.");
+
     var newEvent = new EventItem
     {
         Title = request.Title,

@@ -5,11 +5,18 @@
         <title>LocalGather</title>
         <link rel="stylesheet" href="index.css">
         <script src="/javascript.js" defer></script>
+        <script src="app.js" defer></script>
     </head>
 
     <body>
         <h1>LocalGather</h1>
+        <div class="auth-bar">
+            <a href="login.html" class="btn login-link">Log In</a>
+            <span id="login-status" class="login-status">You are not logged in.</span>
+            <button type="button" class="logout-button" style="display: none;">Log Out</button>
+        </div>
         <a href="account.html" class="btn">My Account</a>
+        <a href="addEvents.html" class="btn">Create an Event</a>
 
         <section>
             <div id="zip-filter">

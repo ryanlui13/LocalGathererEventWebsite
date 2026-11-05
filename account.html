@@ -5,11 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>My Account - LocalGather</title>
         <link rel="stylesheet" href="account.css">
+        <script src="app.js"></script>
     </head>
-    <script src="app.js"></script>
 
     <body>
         <h1>LocalGather</h1>
+        <div class="auth-bar">
+            <a href="login.html" class="btn login-link">Log In</a>
+            <span id="login-status" class="login-status">You are not logged in.</span>
+            <button type="button" class="logout-button" style="display: none;">Log Out</button>
+        </div>
         <a href="index.html" class="btn">Back to Home</a>
 
         <!-- Profile -->
@@ -176,7 +181,7 @@
             </div>
 
             <button type="button" id="change-password-button">Change Password</button>
-            <button type="button" id="logout-button">Log Out</button>
+            <button type="button" class="logout-button">Log Out</button>
         </section>
 
         <script>
