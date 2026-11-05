@@ -8,10 +8,14 @@ syntax, including `subgraph` for layers, is documented at
 
 ## Layers
 
-<How your system decomposes into layers, and what each layer is responsible
-for. See Engineering Software Products Figures 4.10 and 4.11. Use one
-`subgraph` per layer, named for the concern it owns. Replace the example
-below.>
+LocalGather is split into layers, each owning one concern. The browser shows the
+pages. The UI pages call a **FastAPI gateway** (`programPath.py`) with JSON over
+HTTP. The gateway is the only thing the pages talk to for account and event data.
+It forwards each request to the **C# user service**, which owns the PostgreSQL
+database, and it adds CORS, a timeout and retries so a slow or restarted service
+does not hang the pages. Event creation goes through this path and is protected
+by re-authentication: the user service checks the password against the stored
+BCrypt hash before saving (see `security-privacy.md`).
 
 ```mermaid
 graph TD
@@ -34,9 +38,12 @@ graph TD
         hashing[Password Recovery]
         dbCommunication[Database Communication: JS - DB - Heap Rank]
     end
+    subgraph API Gateway
+        gateway[FastAPI Gateway - routes /api, CORS, timeout and retry]
+    end
     subgraph Integrated Services
-        userService[User Service - ASP.NET Core: sign-up, login, profiles, password hashing]
-        userDB[(User Service PostgreSQL - Credentials, Profiles)]
+        userService[User Service - ASP.NET Core: sign-up, login, profiles, password hashing, events with re-authentication]
+        userDB[(User Service PostgreSQL - Credentials, Profiles, Events)]
     end
     subgraph Shared Infrastructure
     seed[(Seed Database File - Dataset)]
@@ -44,7 +51,9 @@ graph TD
     browser --> account
     browser --> addEvent
     browser --> index
-    account -->|HTTP + JSON| userService
+    account -->|HTTP + JSON| gateway
+    addEvent -->|HTTP + JSON, password re-entered| gateway
+    gateway -->|HTTP + JSON| userService
     userService --> userDB
     account --> hashing
     addEvent --> dbCommunication
@@ -105,15 +114,20 @@ Current considerations include:
 
 ## Decisions
 
-<Record the decisions worth remembering, and what you rejected. A design you
-considered and dropped is often more informative than the one you kept, and
-these notes are what a design defense draws on. Technology choices, per
-Table 4.8, belong here too.>
+Decisions worth remembering, and what we rejected. Rows are grouped by when they
+were made; the most recent ones cover the gateway, re-authentication and
+deployment.
 
 | Decision | Alternatives considered | Why this one |
 | --- | --- | --- |
-| <decision> | <what else> | <reasoning> |
 | Use Single-Factor JWT authentication w/ password hashing and standard username/password login.|  Mandatory MFA with a limited session time. | Avoid forcing users to go through multi-factor verification when signing in. Users can sign up quickly. It's efficient to use so more people will still use our website. |
 | Clean and store all data being used for our project locally in SQL database tables. | Fetch live data from live API's every time a user makes a request.  | Minimize API latency and have reliable system avaliability. |
 | Keep entire database under 10 MB | Run a standalone database server in cloud | minimize storage overhead and eliminate cloud database hosting expenses. |
 |Use heaps to provide personalized user recommendations. | Use deep learning models like pytorch to provide recommendations. | Reduce complexity and memory overhead. |
+| Put a FastAPI gateway between the pages and the user service. | Let the browser call the C# service directly. | One address for the pages, a single place for CORS, timeouts and retries, and the C# service port can stay closed to the public. |
+| Re-authenticate with the account password before creating an event, checked in the user service. | Check it only in the browser; require two-factor authentication on every action; do nothing and rely on the signed-in session. | A browser-only check can be bypassed, and two-factor is too heavy for one action. A server check against the BCrypt hash is small, uses what already exists, and rejects wrong passwords with a 401. |
+| Ask for the password with the browser's `prompt()`. | A masked password field in a custom dialog. | Fastest to build and test for this assignment. We accept that it shows the typed password and list it under Limitations. |
+| Build the gateway address from `window.location.hostname` plus port 8000. | Hardcode `127.0.0.1`, or edit a setting for each environment. | The same code works on a laptop and on the AWS server with no edit, which removed a manual step from deployment. |
+| Retry only connection failures, and read timeouts only for GET. | Retry every failed request. | A slow POST that is retried could create an account or an event twice. |
+| Run the user service, its database and the frontend as Docker containers and the gateway as a systemd service on one AWS instance. | A separate managed database and host for each part. | One small server is enough for this project. Containers make the C# service and Postgres repeatable, and systemd restarts the gateway after a reboot. |
+| Keep users and events in the user service's PostgreSQL database. | Put events in the main app's SQLite database. | The re-authentication check needs the password hash, which only the user service holds, so creating the event next to it avoids sharing credentials with another service. |

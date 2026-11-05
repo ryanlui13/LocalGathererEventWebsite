@@ -31,7 +31,11 @@ Profiles {
 ```
 ## API
 
-**Base URL:** `http://18.220.210.24:8080`
+**Base URL:** `http://18.220.210.24:8000/api`
+
+Requests go to the FastAPI gateway, which forwards them to the user service. The
+paths below are shown as the gateway exposes them, for example `POST /api/signup`.
+The user service itself uses the same paths without the `/api` prefix.
 
 All requests and responses use JSON. Requests with a body must include the header
 `Content-Type: application/json`.
@@ -59,7 +63,7 @@ Creates a new user account and a matching profile.
 **Example**
 
 ```bash
-curl -i -X POST http://18.220.210.24:8080/signup \
+curl -i -X POST http://18.220.210.24:8000/api/signup \
   -H "Content-Type: application/json" \
   -d '{"email":"adrian@test.com","password":"password123","displayName":"Adrian"}'
 ```
@@ -82,12 +86,12 @@ Verify the user's email and password
 | `401 Unauthorized` | Email doesn't exist in database or wrong password | `""` |
 
 ```bash
-curl -i -X POST http://18.220.210.24:8080/login \
+curl -i -X POST http://18.220.210.24:8000/api/login \
   -H "Content-Type: application/json" \
   -d '{"email":"adrian@test.com","password":"password123"}'
 ```
 
-## GET /profiles/{userId}
+### GET /profiles/{userId}
 
 Get the user's profile.
 
@@ -101,12 +105,10 @@ No request body.
 | `404 Not Found` | Porfile doesn't exist | `"No such profile exists."` |
 
 ```bash
-curl -i -GET http://18.220.210.24:8080/profiles/1 \
-  -H "Content-Type: application/json" \
-  -d '{"email":"adrian@test.com","password":"password123","displayName":"Adrian"}'
+curl -i http://18.220.210.24:8000/api/profiles/1
 ```
 
-## POST /change-password
+### POST /change-password
 Change user's password after verifying the current password. 
 
 **Request Body**
@@ -125,12 +127,12 @@ Change user's password after verifying the current password.
 | `404 Not Found` | No account exists with this email| `"No account with that email."`|
 
 ```bash
-curl -i -X POST http://18.220.210.24:8080/change-password \
+curl -i -X POST http://18.220.210.24:8000/api/change-password \
   -H "Content-Type: application/json" \
   -d '{"email":"adrian@test.com","oldPassword":"password123","newPassword":"newsecurepassword123"}'
 ```
 
-## PUT /profiles/userID
+### PUT /profiles/{userId}
 
 Update the display name and/or change the user introduction. 
 
@@ -145,12 +147,47 @@ Update the display name and/or change the user introduction.
 | Status | Meaning | Example body |
 |---|---|---|
 | `200 OK` | Profile is updated. | `` |
-| `404 Not Found` | Return if no profile exists for userID | `"No account with this email."` |
+| `404 Not Found` | Return if no profile exists for userID | `"No such profile exists."` |
 
 ```bash
-curl -i -X PUT http://18.220.210.24:8080/profiles/1 \
+curl -i -X PUT http://18.220.210.24:8000/api/profiles/1 \
   -H "Content-Type: application/json" \
-  -d '{"email":"adrian@test.com","oldPassword":"password123","newPassword":"newsecurepassword123"}'
+  -d '{"displayName":"Adrian R","introduction":"Hello"}'
+```
+
+### POST /events/{userId}
+
+Creates an event for a user after **re-authenticating** them. The user must send
+their password again; it is checked against the stored BCrypt hash before
+anything is saved. This is the security feature described in
+`security-privacy.md`.
+
+**Request body**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `title` | string | Yes | Event title. |
+| `date` | string | Yes | Event date, for example `2026-12-01`. |
+| `time` | string | Yes | Event time, for example `18:00`. |
+| `zipCode` | string | Yes | Zip code of the event. |
+| `capacity` | integer | Yes | Number of people the event holds. |
+| `description` | string | Yes | What attendees should expect. |
+| `password` | string | Yes | The signed-in user's current password. |
+
+**Responses**
+
+| Status | Meaning | Example body |
+|---|---|---|
+| `200 OK` | Event created | `{"message": "Event created successfully!", "eventId": 1}` |
+| `400 Bad Request` | Title is missing | `"Event title is required."` |
+| `401 Unauthorized` | Password is wrong or missing | `"Incorrect password. Please re-enter your password."` |
+| `404 Not Found` | No user with this id | `"User not found."` |
+| `503 Service Unavailable` | The gateway could not reach the user service | `{"detail": "User service unavailable: ConnectError"}` |
+
+```bash
+curl -i -X POST http://18.220.210.24:8000/api/events/1 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Hike","date":"2026-12-01","time":"18:00","zipCode":"11111","capacity":20,"description":"Easy trail","password":"password123"}'
 ```
 
 ## Characteristics
@@ -162,4 +199,17 @@ It only handles user account information, password, and profiles. It uses its ow
 Inside the service, Sign-up writes one credential row and one profile row. Profiles save publicly accessible information, while credentials save sensitive information to identify a user. The UserID is the primary key in both entities and the primary key link between it. In the Password updates process, the old password is checked before the hash changes, and only one SaveChangesAsync updates the change. . The unique index on Email, together with lowercasing, prevents duplicate accounts. No other service shares this database, so no distributed transaction mechanism is needed. Other services hold only the UserID and ask this service for details
 
 ## How It Is Called
-The Python backend will call the microservice synchronously over HTTP using the requests library. Because the backend needs the result, such as whether the login succeeded, before it can continue, it is synchronous. And we need a timeout implementation, because the caller is waiting for the result. If the microservice crashes, it will affect the main system to wait indefinitely.  While the python back-end integration is not yet implemented, our planned design uses a 3-second connect timeout and a 5-second read timeout. If a timeout or connection error occurs, the backend will catch the exception instead of crashing, and show the user a message that the service is temporarily unavailable. It does not cancel the request itself, so if the user wants to make a change again, it might say the operation has completed already. Also only GET requests, such as retrieving a profile, will be retried, up to three times with an increasing delay between attempts.
+The browser calls the Python gateway (`programPath.py`), and the gateway calls
+the microservice synchronously over HTTP using the `httpx` library. It is
+synchronous because the caller needs the result, such as whether a login
+succeeded, before it can continue.
+
+Because the caller is waiting, the gateway uses a timeout so a crashed or slow
+service cannot make it wait forever. Each call has a 5-second timeout and up to
+3 attempts, with a delay of 0.5 seconds that grows with each attempt. Connection
+failures are retried for every method, because the request never reached the
+service. A read timeout is retried only for GET requests. A slow POST is never
+sent twice, so an account or an event cannot be created twice by a retry. If
+the service cannot be reached, the gateway returns `503 Service Unavailable`
+instead of crashing, and the page tells the user that the backend could not be
+reached.
