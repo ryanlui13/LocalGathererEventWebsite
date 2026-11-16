@@ -26,6 +26,7 @@ graph TD
         account[Account Page]
         addEvent[Add Events Page]
         index[Index - Main Page]
+        createCommunity[Create Community Page]
     end
     subgraph Configuration Services
         dbPath[DB File Path]
@@ -44,17 +45,29 @@ graph TD
     subgraph Integrated Services
         userService[User Service - ASP.NET Core: sign-up, login, profiles, password hashing, events with re-authentication]
         userDB[(User Service PostgreSQL - Credentials, Profiles, Events)]
+        communityService[Community Service - ASP.NET Core: groups, membership, messages]
+        communityDB[(Community Service PostgreSQL - Groups, GroupMembers, Messages)]
     end
     subgraph Shared Infrastructure
-    seed[(Seed Database File - Dataset)]
+        seed[(Seed Database File - Dataset)]
     end
+
     browser --> account
     browser --> addEvent
     browser --> index
+    browser --> createCommunity
+
     account -->|HTTP + JSON| gateway
     addEvent -->|HTTP + JSON, password re-entered| gateway
+    createCommunity -.->|HTTP + JSON - planned| gateway
+
     gateway -->|HTTP + JSON| userService
+    gateway -.->|HTTP + JSON, X-User-Id header - planned| communityService
+
     userService --> userDB
+    communityService --> communityDB
+    communityDB -.->|stores UserID only, no foreign key| userDB
+
     account --> hashing
     addEvent --> dbCommunication
     index --> recommend

@@ -10,6 +10,7 @@ app = FastAPI()
 # Address of the C# user service. Override with the USER_SERVICE_URL env var
 # (for example the public AWS address) without editing the code.
 USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://localhost:5109")
+COMMUNITY_SERVICE_URL = os.getenv("COMMUNITY_SERVICE_URL", "http://localhost:5067") 
 
 # Resilience settings for calls to the microservice.
 TIMEOUT_SECONDS = 5.0
@@ -24,21 +25,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-async def call_service(method: str, path: str, json=None):
+# New added headers indicate who is asking(userID), the params is saying how they want the reasult.
+async def call_service(base_url: str, method: str, path: str, json=None, headers=None, params=None): 
     """Call the user service with a timeout and retries.
 
     Connection failures are retried for every method because the request never
     reached the service. A read timeout is only retried for GET, so a slow
     POST is never sent twice (for example creating an account twice).
     """
-    url = f"{USER_SERVICE_URL}{path}"
+    url = f"{base_url}{path}"
     last_error = None
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
-                return await client.request(method, url, json=json)
+                return await client.request(method, url, json=json, headers=headers, params=params)
         except (httpx.ConnectError, httpx.ConnectTimeout) as error:
             last_error = error
         except httpx.TimeoutException as error:
@@ -60,44 +61,45 @@ async def call_service(method: str, path: str, json=None):
 
 def check(response: httpx.Response, detail=None):
     """Turn a failed service response into an HTTP error for the frontend."""
-    if response.status_code != 200:
+    if not response.is_success:
         raise HTTPException(
             status_code=response.status_code,
             detail=detail or response.text,
         )
 
 
+#User_password authentication gateway
 @app.post("/api/signup")
 async def register_user(payload: dict):
-    response = await call_service("POST", "/signup", json=payload)
+    response = await call_service(USER_SERVICE_URL, "POST", "/signup", json=payload)
     check(response)
     return response.json()
 
 
 @app.post("/api/login")
 async def create_login(payload: dict):
-    response = await call_service("POST", "/login", json=payload)
+    response = await call_service(USER_SERVICE_URL, "POST", "/login", json=payload)
     check(response, detail="Login failed")
     return response.json()
 
 
 @app.get("/api/profiles/{user_id}")
 async def get_user_profile(user_id: int):
-    response = await call_service("GET", f"/profiles/{user_id}")
+    response = await call_service(USER_SERVICE_URL, "GET", f"/profiles/{user_id}")
     check(response)
     return response.json()
 
 
 @app.post("/api/change-password")
 async def change_password(payload: dict):
-    response = await call_service("POST", "/change-password", json=payload)
+    response = await call_service(USER_SERVICE_URL, "POST", "/change-password", json=payload)
     check(response)
     return {"message": "Password was changed!"}
 
 
 @app.put("/api/profiles/{user_id}")
 async def update_profile_display(user_id: int, payload: dict):
-    response = await call_service("PUT", f"/profiles/{user_id}", json=payload)
+    response = await call_service(USER_SERVICE_URL, "PUT", f"/profiles/{user_id}", json=payload)
     check(response)
     if response.content:
         return response.json()
@@ -107,6 +109,63 @@ async def update_profile_display(user_id: int, payload: dict):
 # Re-authentication: the service checks the password before creating the event.
 @app.post("/api/events/{user_id}")
 async def post_event(user_id: int, payload: dict):
-    response = await call_service("POST", f"/events/{user_id}", json=payload)
+    response = await call_service(USER_SERVICE_URL, "POST", f"/events/{user_id}", json=payload)
+    check(response)
+    return response.json()
+
+
+
+# ---------- Community service ----------
+# Known limitation: the user ID comes from the URL, so the gateway trusts the browser.
+# See README "Known limitations".
+
+def body_or(response: httpx.Response, fallback: dict):
+    return response.json() if response.content else fallback
+
+
+@app.post("/api/users/{user_id}/groups")
+async def create_group(user_id: int, payload: dict):
+    response = await call_service(COMMUNITY_SERVICE_URL, "POST", "/groups", json=payload, headers={"X-User-Id": str(user_id)})
+    check(response)
+    return response.json()
+
+
+@app.get("/api/users/{user_id}/groups")
+async def list_groups(user_id: int, eventId: int | None = None):
+    params = {"eventId": eventId} if eventId is not None else None
+    response = await call_service(COMMUNITY_SERVICE_URL, "GET", "/groups", headers={"X-User-Id": str(user_id)}, params=params)
+    check(response)
+    return response.json()
+
+
+@app.post("/api/users/{user_id}/groups/{group_id}/join")
+async def join_group(user_id: int, group_id: int):
+    response = await call_service(COMMUNITY_SERVICE_URL, "POST", f"/groups/{group_id}/join", headers={"X-User-Id": str(user_id)})
+    check(response)
+    return body_or(response, {"message": "Joined group"})
+
+
+@app.post("/api/users/{user_id}/groups/{group_id}/leave")
+async def leave_group(user_id: int, group_id: int):
+    response = await call_service(COMMUNITY_SERVICE_URL, "POST", f"/groups/{group_id}/leave", headers={"X-User-Id": str(user_id)})
+    check(response)
+    return body_or(response, {"message": "Left group"})
+
+
+@app.post("/api/users/{user_id}/groups/{group_id}/messages")
+async def send_message(user_id: int, group_id: int, payload: dict):
+    response = await call_service(COMMUNITY_SERVICE_URL, "POST", f"/groups/{group_id}/messages", json=payload, headers={"X-User-Id": str(user_id)})
+    check(response)
+    return response.json()
+
+
+@app.get("/api/users/{user_id}/groups/{group_id}/messages")
+async def get_messages(user_id: int, group_id: int, before: str | None = None, limit: int | None = None):
+    params = {}
+    if before is not None:
+        params["before"] = before
+    if limit is not None:
+        params["limit"] = limit
+    response = await call_service(COMMUNITY_SERVICE_URL, "GET", f"/groups/{group_id}/messages", headers={"X-User-Id": str(user_id)}, params=params)
     check(response)
     return response.json()
