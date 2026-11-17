@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
-from seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
+from ..data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
+from ..services.account.account import create_event, AttendeeDisplay, OrganizerDisplay
 
+from unittest.mock import Mock, call
 #test database files load correctly
 def test_data_directory_exists():
     """Verify that the data directory and CSV files are present in the repository."""
@@ -24,3 +26,52 @@ def test_read_files_csv():
         if col != col.lower():
             col = col.lower()
             assert f"{col} is formatted correctly now!"
+
+class TestSubject():
+    def test_add_observer(self):
+        event = create_event()
+        attendee = AttendeeDisplay()
+        event.add_observer(attendee)
+
+        host = OrganizerDisplay()
+        event.add_observer(host)
+
+        assert (attendee in event.observers) 
+        assert (host in event.observers)
+
+    def test_remove_observer(self):
+        event = create_event()
+        attendee = AttendeeDisplay()
+
+        event.add_observer(attendee)
+        event.remove_observer(attendee)
+
+        assert attendee not in event.observers
+
+class TestObserver():
+    def test_observer_recieves_notification(self):
+        event = create_event()
+
+        #get each observer's info
+        attendee = Mock()
+        host = Mock()
+
+        event.add_observer(attendee)
+        event.add_observer(host)
+
+        #test methods from subject class 
+        event.update_location("Central Prk W, New York, NY 10019", "10019")
+        event.add_attendee("Bob")
+        event.update_time("2026-11-21", "7:00 PM") 
+
+        attendee.update.assert_has_calls([
+            call(event),
+            call(event),
+            call(event)
+        ])
+
+        host.update.assert_has_calls([
+            call(event),
+            call(event),
+            call(event)
+        ])
