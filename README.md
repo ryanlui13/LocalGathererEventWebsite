@@ -65,10 +65,10 @@ docker rmi mikelin001/se-project:1.0 (Optional)   #removes the image
 
 ## Testing
 
-<How to run the tests, and what they cover.>
+```bash
+npm run check #Runs linting, html, css, and javascript validation checks
+npm test #Only runs javascript validation checks
 
-```
-<commands>
 ```
 
 ## Architecture
