@@ -133,7 +133,6 @@ app.MapGet("/groups", async (int? eventId, HttpContext ctx, CommunityDb db) =>
 });
 
 
-
 app.MapGet("/groups/{id}/messages", async(int id, DateTime? before, int? limit, HttpContext ctx, CommunityDb db) =>
 {
     if (GetUserId(ctx) is not int userId)

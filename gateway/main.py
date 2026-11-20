@@ -1,7 +1,13 @@
 import os
+import pytest 
 from pathlib import Path
 from ..data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
-from ..services.account.account import create_event, AttendeeDisplay, OrganizerDisplay
+from ..services.user_service.account import (
+    create_event,
+    AttendeeDisplay,
+    OrganizerDisplay,
+    UserProfile
+)
 
 from unittest.mock import Mock, call
 #test database files load correctly
@@ -75,3 +81,21 @@ class TestObserver():
             call(event),
             call(event)
         ])
+
+#test zip code validation 
+def test_add_zip_code():
+    profile = UserProfile.__new__(UserProfile)
+    profile.home_zip_code = []
+    profile.desired_zip_codes = []
+
+    # Test valid home ZIP code
+    profile.add_zip_code(["10001"], "home")
+    assert "10001" in profile.home_zip_code
+
+    # Test valid desired ZIP code
+    profile.add_zip_code(["11201"], "desired")
+    assert "11201" in profile.desired_zip_codes
+
+    # Test invalid NYC ZIP code
+    with pytest.raises(ValueError, match="Please enter a valid NYC ZIP code"):
+        profile.add_zip_code(["12345"], "home")
