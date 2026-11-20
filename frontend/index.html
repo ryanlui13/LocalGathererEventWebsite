@@ -2,54 +2,76 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>LocalGather</title>
-        <link rel="stylesheet" href="index.css">
+        <link rel="stylesheet" href="./css/index.css">
         <script src="/javascript.js" defer></script>
         <script src="app.js" defer></script>
     </head>
 
     <body>
-        <h1>LocalGather</h1>
+        <header class="site-header">
+        <div class="wordmark">
+            <!-- logo-mark defines the TEMP icon -->
+            <span class="logo-mark" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </span>
+            <h1>LocalGather</h1>
+        </div>
+
+        <!-- auth-bar defines the log-in and login status -->
         <div class="auth-bar">
             <a href="login.html" class="btn login-link">Log In</a>
             <span id="login-status" class="login-status">You are not logged in.</span>
             <button type="button" class="logout-button" style="display: none;">Log Out</button>
         </div>
+        </header>
+
+        <nav class="nav-bar">
         <a href="account.html" class="btn">My Account</a>
-        <a href="addEvents.html" class="btn">Create an Event</a>
+        <a href="addEvents.html" class="btn btn-primary">Create an Event</a>
+        </nav>
 
-        <section>
-            <div id="zip-filter">
-                <label for="zip-input">Zip Code</label>
-                <input type="text" id="zip-input" placeholder="Enter zip code">
-            </div>
+        <div class="description">
+            <h2>Small events, close to home.</h2>
+            <p>Find workshops, classes, and club meetups happening around you.</p>
+        </div>
 
-            <div id="event-type-filter">
-                <label for="event-type-select">Event Type</label>
-                <select id="event-type-select">
-                    <option>All</option>
-                    <option>Workshop</option>
-                    <option>Class</option>
-                    <option>Club Meetup</option>
-                </select>
-            </div>
-        </section>
+        <div class="search-panel">
+            <section>
+                <div id="zip-filter">
+                    <label for="zip-input">Zip Code</label>
+                    <input type="text" id="zip-input" placeholder="Enter zip code">
+                </div>
 
-        <section>
-            <div id="date-filter">
-                <h2>Date Filter</h2>
-                <ul>
-                    <li>Today</li>
-                    <li>Monday - Friday</li>
-                    <li>Saturday - Sunday</li>
-                </ul>
-                <label for="start-date">Enter a start date</label>
-                <input type="date" id="start-date">
-                <label for="end-date">Enter an end date</label>
-                <input type="date" id="end-date">
-            </div>
-            <button type="button" id="search-button">Search</button>
-        </section>
+                <div id="event-type-filter">
+                    <label for="event-type-select">Event Type</label>
+                    <select id="event-type-select">
+                        <option>All</option>
+                        <option>Workshop</option>
+                        <option>Class</option>
+                        <option>Club Meetup</option>
+                    </select>
+                </div>
+            </section>
+
+
+            <section>
+                <div id="date-filter">
+                    <h2>Date Filter</h2>
+                    <ul>
+                        <li>Today</li>
+                        <li>Monday - Friday</li>
+                        <li>Saturday - Sunday</li>
+                    </ul>
+                    <label for="start-date">Enter a start date</label>
+                    <input type="date" id="start-date">
+                    <label for="end-date">Enter an end date</label>
+                    <input type="date" id="end-date">
+                </div>
+                <button type="button" id="search-button">Search</button>
+            </section>
+        </div>
 
         <!-- Hobby -->
         <section>
@@ -246,7 +268,7 @@
                     the settings whenever you like.
                 </p>
             </div>
-            <a href="CreateCommunity.html" class="btn"> Create a Community</a>
+            <a href="CreateCommunity.html" class="btn btn-primary"> Create a Community</a>
 
             <h2>Join a Community</h2>
             <div>
@@ -257,9 +279,11 @@
             </div>
             <div>
                 <label for="community">Search a community</label>
-                <input type="text" id="community">
+                <div>
+                    <input type="text" id="community">
+                    <button type="button" id="community-search-button">Search</button>
+                </div>
             </div>
-            <button type="button" id="community-search-button">Search</button>
 
             <h3>Recommandation</h3>
             <div class="icon-grid">
