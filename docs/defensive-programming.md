@@ -39,6 +39,9 @@ Capacity test:
 - [`Accepted input` lines 14](../frontend/test/inputValidation.test.js#L14)
 - [`Invalid input: exceed maximum allowable capacity` lines 18](../frontend/test/inputValidation.test.js#L18)
 
+
+[Passing CI URL](https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/actions/runs/44850156761)
+
 ## Failure Handling
 
 Event creation goes through the FastAPI gateway to the microservice. The gateway's
