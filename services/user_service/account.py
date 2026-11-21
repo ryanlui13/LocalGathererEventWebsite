@@ -81,18 +81,21 @@ class UserProfile:
             "10301", "10302", "10303", "10304", "10305", "10306", "10307", "10308", "10309", "10310", "10312", "10314"
         ]
 
-        for zip_code in zip_codes:
-            #check if zip code is valid 
-            if zip_code in nyc_zips:
-                print("Valid Zip Code")
-                if zip_code_list == "home":
-                    self.home_zip_code.append(zip_code)
-                elif zip_code_list == "desired":
-                    self.desired_zip_codes.append(zip_code)
+        if len(zip_code_list) > 5:
+            print("Enter up to 5 zip codes")
+        else:        
+            for zip_code in zip_codes:
+                #check if zip code is valid 
+                if zip_code in nyc_zips:
+                    print("Valid Zip Code")
+                    if zip_code_list == "home":
+                        self.home_zip_code.append(zip_code)
+                    elif zip_code_list == "desired":
+                        self.desired_zip_codes.append(zip_code)
+                    else:
+                        print("enter home or desired!")
                 else:
-                    print("enter home or desired!")
-            else:
-                raise ValueError("Please enter a valid NYC ZIP code.")
+                    raise ValueError("Please enter a valid NYC ZIP code.")
 
 #what each event needs
 class EventItem(Subject):
@@ -217,8 +220,7 @@ class EventRegistration:
             print("registration is canceled for your account {self.user_name}")
 
     def submit_rsvp(self):
-
-
+        pass 
 
 class EventRegistrationService:
     def __init__(self, host_id, attendee_id, event_id, registration_status) -> None:
@@ -237,14 +239,20 @@ class EventRegistrationService:
             return False  
 
     def approve_waiting_list(self, event_host, event, wait_list, approval_list):
+        #check if organizer has permission
+        
+        #avaliability
         capacity_reached = self.check_capacity(event)
         if capacity_reached == False:
             event = db.query(EventItem).filter(EventItem.Id == self.event_id).first()
             #check event host
             event_host_id = event_host
 
+            #get next eligible wiatlisted registration
+
             #host can set registration status for attendee to approved 
 
+            
             #check status
             if event_host_id == event.host_ID:
                 if self.registration_status == "approved":

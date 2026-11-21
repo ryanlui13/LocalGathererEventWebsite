@@ -5,9 +5,10 @@ import pandas as pd
 
 #inherit from event class 
 class RecommendationEngine(EventItem):
-    def __init__(self, user_profile, events_df):
+    def __init__(self, user_profile, events_df, event):
         self.user_profile = user_profile 
         self.events_df = events_df  
+        self.event = event
 
     #zip code based
     def zip_code_based(self):
@@ -24,23 +25,27 @@ class RecommendationEngine(EventItem):
             event_name = self.events_df.iloc[i]['Name']
             zip_code = self.events_df.iloc[i]['zip_code']
             location = self.events_df.iloc[i]['address']
+            capacity_limit = self.sevents_df.iloc[i]['capacity']
+            capacity = self.current_capacity
 
-            if zip_code in home_zip_list:
-                multiplier = 2 
-            elif zip_code in desired_zip_list:
-                multiplier = 1 
+            if capacity > capacity_limit:
+                print("Event is full")
             else:
-                continue 
+                if zip_code in home_zip_list:
+                    multiplier = 2 
+                elif zip_code in desired_zip_list:
+                    multiplier = 1 
+                else:
+                    continue 
 
-            score = 0
-            #find hobbies for event 
-            for hobby in rated_hobby_dict:
-                if hobby.lower() in str(event_hobbies).lower():
-                    score += (rated_hobby_dict[hobby] * multiplier)
+                score = 0
+                #find hobbies for event 
+                for hobby in rated_hobby_dict:
+                    if hobby.lower() in str(event_hobbies).lower():
+                        score += (rated_hobby_dict[hobby] * multiplier)
 
-            #push to heap 
-            heapq.heappush(event_zip_heap, (-1 * score, event_name, zip_code, location))
-
+                #push to heap 
+                heapq.heappush(event_zip_heap, (-1 * score, event_name, zip_code, location))
 
         zip_code_events = []
         k = 0
@@ -82,6 +87,7 @@ class RecommendationEngine(EventItem):
             
         #return top 10 events: event name, organization, hobbies, zip code and location
         return hobbies_events
+
 
 #test
 username = "Ryan"
