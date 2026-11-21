@@ -50,6 +50,16 @@ if (eventForm) {
             return;
         }
 
+        const zipCode = document.getElementById("zip").value;
+        const capacity = document.getElementById("capacity").value;
+        const zipCodeError = window.EventInputValidation.validateEventZipCode(zipCode);
+        const capacityError = window.EventInputValidation.validateEventCapacity(capacity);
+        
+        if (zipCodeError || capacityError) {
+            alert(zipCodeError || capacityError);
+            return;
+        }
+
         // Quick re-authentication prompt for the sensitive action
         const password = prompt("Please re-enter your password to confirm creating this event:");
         if (!password) {
@@ -62,8 +72,8 @@ if (eventForm) {
             Title: document.getElementById("title").value,
             Date: document.getElementById("date").value,
             Time: document.getElementById("time").value,
-            ZipCode: document.getElementById("zip").value,
-            Capacity: parseInt(document.getElementById("capacity").value) || 0,
+            ZipCode: zipCode,
+            Capacity: Number(capacity),
             Description: document.getElementById("description").value,
             Password: password // Passed along for C# to verify
         };
