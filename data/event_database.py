@@ -17,6 +17,10 @@ def create_tables():
                 created_at      TEXT DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        
+if __name__ == "__main__": # need to be fix and dicuss, it should be setup from the startup code.
+    create_tables()
+    print("Tables created.")
       
 def add_user_event(event_name, start_date_time, organizer_id,
                    end_date_time=None, event_location=None, zip_code=None, borough=None):
