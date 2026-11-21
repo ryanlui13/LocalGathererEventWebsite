@@ -1,3 +1,6 @@
 FROM nginx:alpine
-COPY index.html index.css account.html account.css addEvents.html community.css CreateCommunity.html javascript.js app.js login.html /usr/share/nginx/html/
+COPY *.html /usr/share/nginx/html/
+COPY css/ /usr/share/nginx/html/css/
+COPY css/index.css css/account.css css/community.css /usr/share/nginx/html/
+COPY js/app.js js/inputValidation.js /usr/share/nginx/html/js/
 EXPOSE 80

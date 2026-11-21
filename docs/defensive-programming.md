@@ -1,37 +1,59 @@
 # Defensive Programming
 
-The input validation and failure handling this group added from Engineering
-Software Products ch. 8.
-
 ## Rules
 
-<Each input field you validate and the rule you defined for it, e.g., "A
-username is 3–20 characters, starts with a letter, and contains only letters,
-digits, and underscores." At least one rule must be your own: a format, range,
-or consistency check specific to your product. A framework's built-in email or
-required-field check may be your second rule, but not both.>
+The event form enforces two rules:
+
+- **ZIP code:** must contain exactly five digits. This is a format check for
+  event locations. The browser pattern and JavaScript validator enforce it in
+  `addEvents.html` and `inputValidation.js`
+  
+
+- **Capacity:** must be a whole number from 1 through 100,000. The form's number
+  constraints and JavaScript validator enforce this in the same files.
+
+The event handler displays the validation message and does not send the event
+request if either rule fails; see [`app.js`](../frontend/js/app.js).
 
 ## Implementation
 
-<How each rule is enforced, with permalinks to the relevant code, and the
-method from Table 8.8 it uses: a regular expression, type coercion, an
-explicit comparison, or a framework's validator function.>
+- **ZIP code:** enforces the length check via a regular expression and explicit comparison found in 
+[`inputValidation.js` lines 3](../frontend/js/inputValidation.js#L3) and 
+[`addEvents.html` lines 39](../frontend/addEvents.html#L39)
+- **Capacity:** enforces the range and type check via explicit comparison and type coercion
+[`inputValidation.js` line 8](../frontend/js/inputValidation.js#L8) and 
+[`addEvents.html` line 43](../frontend/addEvents.html#L43)
 
-## Tests
+## Tests and CI
 
-<Permalinks to the tests for each rule, showing at least one valid input
-accepted and at least one invalid input rejected, and the URL of a CI run
-where they pass.>
+[`inputValidation.test.js`](../frontend/test/inputValidation.test.js) covers valid
+and invalid ZIP codes and capacities. The CI workflow at
+[`ci.yml`](../.github/workflows/ci.yml) runs `npm test` for pushes and pull
+requests, so these tests run in CI.
+
+Zip code test:
+- [`Accepted input` lines 9](../frontend/test/inputValidation.test.js#L9)
+- [`Invalid input: non-integers present` lines 10](../frontend/test/inputValidation.test.js#L10)
+
+Capacity test:
+- [`Accepted input` lines 14](../frontend/test/inputValidation.test.js#L14)
+- [`Invalid input: exceed maximum allowable capacity` lines 18](../frontend/test/inputValidation.test.js#L18)
+
+
+[Passing CI URL](https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/actions/runs/44850156761)
 
 ## Failure Handling
 
-<The external call you chose, e.g., to your microservice, a third-party API,
-or your database; what can go wrong with it, e.g., an error code, a timeout,
-or an invalid result; and how your code handles it so the application does
-not hang or crash and the user is told what happened, with permalinks.>
+Event creation goes through the FastAPI gateway to the microservice. The gateway's
+[`call_service` lines 29](../gateway/programPath.py#L29) gives each HTTP call a 5-second
+timeout, attempts to reconnect at most three times with brief delay in between. 
+If the call cannot reach the service, It returns HTTP 503 error and
+[`check()` lines 62](../gateway/programPath.py#L62) propagates unsuccessful service responses to parent functions.
 
-## How to Try It
+The event submit handler in [`app.js` lines 90](../frontend/js/app.js#L90) checks the response status and displays backend errors. It also catches network errors and shows a message, ex. [`app.js` lines 99](../frontend/js/app.js#L99), so the user gets feedback when something goes wrong.
 
-<Steps a reader can follow in the running application to see an input
-rejected, e.g., which page to open, what to enter, and what message should
-appear.>
+## How to try it
+
+Open the **Create an Event** page. Enter a ZIP code such as `12A45` or a
+capacity such as `0` or `2.5`, then submit. The browser will reject the value
+with a validation message, and the event request will not be sent.
