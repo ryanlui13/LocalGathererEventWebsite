@@ -1,124 +1,88 @@
 using Microsoft.EntityFrameworkCore;
+using CommunityService.Data;
+using CommunityService.Models;
+using CommunityService.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<PasswordDb>(opt =>
-    opt.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
+// Register CommunityDb so endpoints can receive it.
+// The connection string comes from configuration — in Docker, from the
+// environment variable ConnectionStrings__CommunityDb (never hard-code the password).
+builder.Services.AddDbContext<CommunityDb>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("CommunityDb")));
 
 var app = builder.Build();
 
-// Applies database migrations on startup so the tables exist in a new container.
+// Create or update the tables on startup by applying any pending migrations.
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<PasswordDb>();
+    var db = scope.ServiceProvider.GetRequiredService<CommunityDb>();
     db.Database.Migrate();
 }
 
-app.MapGet("/", () => "UserService is running");
+// ---------- Helper: read the user ID the gateway put in the header ----------
+static int? GetUserId(HttpContext ctx) =>
+    int.TryParse(ctx.Request.Headers["X-User-Id"], out var id) ? id : null;
 
 
-// POST /signup
-// Registers a new user by creating a credential and a matching profile.
-// Request:  SignupRequest (Email, Password, DisplayName)
-// Returns:  200 OK with the new UserID
-//           400 Bad Request if the email or password is invalid
-//           409 Conflict if the email is already registered
-app.MapPost("/signup", async (SignupRequest req, PasswordDb db) => 
+app.MapPost("/groups", async (CreateGroupRequest req, HttpContext ctx, CommunityDb db) =>
 {
-    var email = req.Email.Trim().ToLowerInvariant();
-
-    if (!email.Contains('@'))
-        return Results.BadRequest("Invalid email.");
-    if (req.Password.Length < 8)
-        return Results.BadRequest("Bad password.");
-    if (await db.Credentials.AnyAsync(t => t.Email == email))
-        return Results.Conflict("Email already registered.");
-
-    var newCred = new UserCredential(email, req.Password);
-    db.Credentials.Add(newCred);
-    await db.SaveChangesAsync();
-
-    db.Profiles.Add(new UserProfile { UserID = newCred.UserID, DisplayName = req.DisplayName });
-    await db.SaveChangesAsync();
-
-    return Results.Ok(new{newCred.UserID});
-});
-
-
-// POST /login
-// Verifies a user's email and password.
-// Request:  LoginRequest (Email, Password)
-// Returns:  200 OK with the UserID
-//           401 Unauthorized if the email or password is incorrect
-app.MapPost("/login", async (LoginRequest req, PasswordDb db) =>
-{
-    var cred = await db.Credentials.FirstOrDefaultAsync(t => t.Email == req.Email);
-
-    if (cred is null || !cred.MatchPassword(req.Password))  
+    if (GetUserId(ctx) is not int userId)
         return Results.Unauthorized();
 
-    return Results.Ok(new{cred.UserID});
+    if (req.Name.Length > 100 || string.IsNullOrWhiteSpace(req.Name))
+        return Results.BadRequest("Group name must be 1-100 characters.");
+    if (req.Description?.Length > 500)
+        return Results.BadRequest("Description too long");
 
+    await using var tx = await db.Database.BeginTransactionAsync();
+
+    var newGroup = new Group{Name = req.Name, Description = req.Description, EventId = req.EventId, CreatedBy = userId};
+    db.Groups.Add(newGroup);
+    await db.SaveChangesAsync();  
+
+
+    db.GroupMembers.Add(new GroupMember { GroupId = newGroup.GroupId, UserId = userId});
+    await db.SaveChangesAsync();
+
+    await tx.CommitAsync();
+
+    return Results.Created($"/groups/{newGroup.GroupId}", new { newGroup.GroupId });
 });
 
-// GET /profiles/{userId}
-// Retrieves the public profile of the specified user.
-// Returns:  200 OK with the profile
-//           404 Not Found if no profile exists
-app.MapGet("/profiles/{userId}", async(int userId, PasswordDb db) => 
+app.MapPost("/groups/{id}/join", async (int id, HttpContext ctx, CommunityDb db) =>
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(t => t.UserID == userId);
-    if (cred is null) return Results.NotFound("No such profile exists");
+    if (GetUserId(ctx) is not int userId)
+        return Results.Unauthorized();
 
-    return Results.Ok(cred);
+    if (!await db.Groups.AnyAsync(t => t.GroupId == id))
+        return Results.NotFound("No such gorup exist");
 
-}); 
-
-
-// POST /change-password
-// Changes a user's password after verifying the current password.
-// Note: Authentication tokens are not implemented; the request is assumed
-//       to originate from the account owner.
-// Request:  ChangePasswordRequest (Email, OldPassword, NewPassword)
-// Returns:  200 OK on success
-//           400 Bad Request if the new password is too short or the old password is incorrect
-//           404 Not Found if no account exists with the given email
-//assuem the request in make inside the owner account
-app.MapPost("/change-password", async(ChangePasswordRequest req, PasswordDb db)=> 
-{
-    if (req.NewPassword.Length < 8)
-        return Results.BadRequest("Bad password.");
-
-    var cred = await db.Credentials.FirstOrDefaultAsync(c => c.Email == req.Email);
-
-    if (cred is null) return Results.NotFound("No account with that email.");
-
-    if (!cred.ChangePasswrod(req.NewPassword, req.OldPassword))
-        return Results.BadRequest("Old Password is wrong");
-
-    await db.SaveChangesAsync();
-    return Results.Ok();
+    if (await db.GroupMembers.AnyAsync(m => m.GroupId == id && m.UserId == userId))
+        return Results.Conflict("User already exist");
     
+    db.GroupMembers.Add(new GroupMember{GroupId = id, UserId = userId});
+    await db.SaveChangesAsync();
+
+    return Results.Ok();
+
 });
 
 
-// PUT /profiles/{userId}
-// Updates the display name and/or introduction of the specified user.
-// Fields omitted from the request remain unchanged.
-// Request:  ChangeProfile (DisplayName?, Introduction?)
-// Returns:  200 OK on success
-//           404 Not Found if no profile exists
-app.MapPut("/profiles/{userId}", async(int userId, ChangeProfile req, PasswordDb db) =>
+app.MapPost("/groups/{id}/leave", async(int id, HttpContext ctx, CommunityDb db) =>
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(c => c.UserID == userId);
+    if (GetUserId(ctx) is not int userId)
+        return Results.Unauthorized();
 
-    if (cred is null) return Results.NotFound("No account with that email.");
+    if (!await db.Groups.AnyAsync(t => t.GroupId == id))
+        return Results.NotFound("No such gorup exist");
 
-    if (req.DisplayName is not null)
-        cred.DisplayName = req.DisplayName;
+    var deleted = await db.GroupMembers
+        .Where(m => m.GroupId == id && m.UserId == userId)
+        .ExecuteDeleteAsync();
 
-    if (req.Introduction is not null)
-        cred.Introduction = req.Introduction;
+    if (deleted == 0)
+        return Results.NotFound("You are not a member of this group.");   
 
     await db.SaveChangesAsync();
 
@@ -126,49 +90,75 @@ app.MapPut("/profiles/{userId}", async(int userId, ChangeProfile req, PasswordDb
 
 });
 
-// POST /events/{userId}
-// Creates an event after re-authenticating the user (security feature).
-// The user must re-enter their password; it is checked against the stored
-// BCrypt hash before anything is saved.
-// Request:  EventCreateRequest (Title, Date, Time, ZipCode, Capacity, Description, Password)
-// Returns:  200 OK with the new event id
-//           400 Bad Request if the title is missing
-//           401 Unauthorized if the password is incorrect
-//           404 Not Found if the user does not exist
-app.MapPost("/events/{userId}", async (int userId, EventCreateRequest request, PasswordDb db) =>
+
+app.MapPost("/groups/{id}/messages", async (int id, SendMessageRequest req, HttpContext ctx, CommunityDb db) =>
 {
-    var cred = await db.Credentials.FirstOrDefaultAsync(c => c.UserID == userId);
-    if (cred is null)
-        return Results.NotFound("User not found.");
+    if (GetUserId(ctx) is not int userId)
+        return Results.Unauthorized();
 
-    if (string.IsNullOrEmpty(request.Password) || !cred.MatchPassword(request.Password))
-        return Results.Text("Incorrect password. Please re-enter your password.", statusCode: 401);
+    if (!await db.Groups.AnyAsync(t => t.GroupId == id))
+        return Results.NotFound("No such gorup exist");
+    
 
-    if (string.IsNullOrWhiteSpace(request.Title))
-        return Results.BadRequest("Event title is required.");
+    if (!await db.GroupMembers.AnyAsync(m => m.GroupId == id && m.UserId == userId))
+        return Results.StatusCode(403);
 
-    var newEvent = new EventItem
-    {
-        Title = request.Title,
-        Date = request.Date,
-        Time = request.Time,
-        ZipCode = request.ZipCode,
-        Capacity = request.Capacity,
-        Description = request.Description,
-        UserId = userId
-    };
+    if (string.IsNullOrWhiteSpace(req.Text) || req.Text.Length > 1000)
+        return Results.BadRequest("text too long");
 
-    db.Events.Add(newEvent);
+
+    var NewText = new Message{GroupId = id, SenderId = userId, Text = req.Text};
+
+    db.Messages.Add(NewText); 
     await db.SaveChangesAsync();
 
-    return Results.Ok(new { message = "Event created successfully!", eventId = newEvent.Id });
+
+    return Results.Created($"/groups/{id}/messages/{NewText.MessageId}", new { NewText.MessageId, NewText.SentAt });
 });
+
+app.MapGet("/groups", async (int? eventId, HttpContext ctx, CommunityDb db) => 
+{
+
+    if (GetUserId(ctx) is null)
+        return Results.Unauthorized();
+
+    var query = db.Groups.AsQueryable();
+
+    var groups = await query
+        .OrderBy(g => g.Name)
+        .Select(g => new { g.GroupId, g.Name, g.Description, g.EventId })
+        .ToListAsync();
+
+    return Results.Ok(groups);
+});
+
+
+app.MapGet("/groups/{id}/messages", async(int id, DateTime? before, int? limit, HttpContext ctx, CommunityDb db) =>
+{
+    if (GetUserId(ctx) is not int userId)
+        return Results.Unauthorized();
+
+    if (!await db.Groups.AnyAsync(t => t.GroupId == id))
+        return Results.NotFound("No such gorup exist");
+
+    if (!await db.GroupMembers.AnyAsync(m => m.GroupId == id && m.UserId == userId))
+        return Results.StatusCode(403);
+
+    var pageSize = Math.Clamp(limit ?? 50, 1, 100); 
+
+    var query = db.Messages.Where(m => m.GroupId == id);
+    if (before is not null)
+        query = query.Where(m => m.SentAt < before);
+
+    var messages = await query
+        .OrderByDescending(m => m.SentAt)
+        .Take(pageSize)
+        .Select(m => new { m.MessageId, m.SenderId, m.Text, m.SentAt })
+        .ToListAsync();
+
+    return Results.Ok(messages);
+});
+
+
 
 app.Run();
-
-record SignupRequest(string Email, string Password, string DisplayName);
-record LoginRequest(string Email, string Password);
-record ChangePasswordRequest(string Email, string OldPassword, string NewPassword);
-record ChangeProfile(string? DisplayName, string? Introduction);
-
-record EventCreateRequest(string Title, string Date, string Time, string ZipCode, int Capacity, string Description, string Password);
