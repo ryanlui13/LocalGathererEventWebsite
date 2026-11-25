@@ -8,6 +8,7 @@ def create_tables():
             CREATE TABLE IF NOT EXISTS user_events (
                 event_id        INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_name      TEXT NOT NULL,
+                max_capacity    INTEGER NOT NULL,
                 start_date_time TEXT NOT NULL,
                 end_date_time   TEXT,
                 event_location  TEXT,
@@ -35,4 +36,18 @@ def add_user_event(event_name, start_date_time, organizer_id,
         )
         return cursor.lastrowid                     # the new event's ID
 
-#Not done yet
+def get_user_event(event_id):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+
+        cursor = conn.execute(
+            "SELECT * FROM user_events WHERE event_id = ?",
+            (event_id,)
+        )
+
+        event = cursor.fetchone()
+
+        if event is None:
+            return None
+
+        return dict(event)

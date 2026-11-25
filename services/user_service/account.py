@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod 
 from unittest.mock import Mock, call
 from copy import deepcopy
+from ..data.event_database import create_tables, add_user_event
+from .gateway.programPath import get_user_profile, change_password, update_profile_display, post_event, get_event  
 
 class Observer(ABC):
     @abstractmethod
@@ -134,6 +136,9 @@ class EventItem(Subject):
         self.Time = Time
         self.notify_observers()
 
+    def get_event_data(self, organizer_id, event_id, event_name, ):
+        pass 
+
     def getState(self):
         return {
             "HostName": self.host,
@@ -148,6 +153,9 @@ class EventItem(Subject):
             "Max_capacity": self.max_capacity,
             "Open_registration": self.open_registration,
         }
+
+#get event data
+event_data = get_event(event_id)
 
 def create_event():
     return EventItem(host_name= "Ryan", 

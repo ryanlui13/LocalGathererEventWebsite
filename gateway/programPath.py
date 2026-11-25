@@ -4,7 +4,7 @@ import os
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-
+from data.event_database import get_user_event
 app = FastAPI()
 
 # Address of the C# user service. Override with the USER_SERVICE_URL env var
@@ -114,6 +114,15 @@ async def post_event(user_id: int, payload: dict):
     return response.json()
 
 
+@app.get("/api/events/{event_id}")
+async def get_event(event_id: int):
+    #find event using event id. (get it from sqlite databse )
+    current_event = get_user_event(event_id)
+
+    if current_event is None:
+        raise HTTPException(status_code= 404, detail = "Event not found")
+
+    return current_event
 
 # ---------- Community service ----------
 # Known limitation: the user ID comes from the URL, so the gateway trusts the browser.
