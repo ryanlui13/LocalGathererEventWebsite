@@ -4,7 +4,8 @@ import os
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from data.event_database import get_user_event
+from data.event_database import get_event, get_user, add_rsvp
+from services.ser_service.account import EventRegistration, EventRegistrationService
 app = FastAPI()
 
 # Address of the C# user service. Override with the USER_SERVICE_URL env var
@@ -115,14 +116,42 @@ async def post_event(user_id: int, payload: dict):
 
 
 @app.get("/api/events/{event_id}")
-async def get_event(event_id: int):
+async def get_event_route(event_id: int):
     #find event using event id. (get it from sqlite databse )
-    current_event = get_user_event(event_id)
+    current_event = get_event(event_id)
 
     if current_event is None:
         raise HTTPException(status_code= 404, detail = "Event not found")
 
     return current_event
+
+# --events---
+
+#attendee submits rsvp
+event_service = EventRegistration()
+@app.post("/api/events/{event_id}/rsvp")
+async def submit_attendee_rsvp(event_id: int, user_id: int):
+    attnedee_status = event_service.submit_rsvp(event_id, user_id)
+
+    return {"attendee rsvp submitted": attnedee_status}
+
+
+#attendee cancels rsvp
+@app.delete("/api/events/{event_id}/rsvp")
+async def cancel_attendee_rsvp(event_id: int, user_id: int):
+    attendee_status = event_service.cancel_rsvp(event_id, user_id)
+
+    return {"attendee rsvp canceled": attendee_status}
+
+#host approves each attendee
+registration_service = EventRegistrationService()
+
+@app.patch("/api/events/{event_id}/rsvps/{user_id}")
+async def host_approves_attendee_rsvp(event_id: int, user_id: int, host_id: int, decision: str):
+    #approve waiting list
+    host_set_attendee_status = registration_service.approve_waiting_list(event_id, host_id, user_id, decision)
+
+    return host_set_attendee_status
 
 # ---------- Community service ----------
 # Known limitation: the user ID comes from the URL, so the gateway trusts the browser.

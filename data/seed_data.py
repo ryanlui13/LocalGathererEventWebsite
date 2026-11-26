@@ -7,8 +7,8 @@ from sqlalchemy import create_engine, String, Integer, DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # 1. SETUP PATHS
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "sqlite.db"
 
 EVENTS_CSV = DATA_DIR / "nyc_permitted_events.csv"

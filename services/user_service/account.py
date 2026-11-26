@@ -1,8 +1,7 @@
 from abc import ABC, abstractmethod 
 from unittest.mock import Mock, call
 from copy import deepcopy
-from ..data.event_database import create_tables, add_user_event
-from .gateway.programPath import get_user_profile, change_password, update_profile_display, post_event, get_event  
+from data.event_database import create_tables, add_user_event, get_event, get_user, add_rsvp, update_rsvp_status, get_approved_rsvp_count, get_rsvp_status, delete_rsvp
 
 class Observer(ABC):
     @abstractmethod
@@ -136,11 +135,10 @@ class EventItem(Subject):
         self.Time = Time
         self.notify_observers()
 
-    def get_event_data(self, organizer_id, event_id, event_name, ):
-        pass 
-
     def getState(self):
         return {
+            "Id": self.Id,
+            "HostId": self.host_Id,
             "HostName": self.host,
             "Title": self.Title,
             "Date": self.Date,
@@ -153,9 +151,6 @@ class EventItem(Subject):
             "Max_capacity": self.max_capacity,
             "Open_registration": self.open_registration,
         }
-
-#get event data
-event_data = get_event(event_id)
 
 def create_event():
     return EventItem(host_name= "Ryan", 
@@ -222,13 +217,40 @@ class EventRegistration:
         self.user_name = user_name 
         self.status = "pending"
 
-    def cancel_rsvp(self, new_status):
-        if new_status == "cancel":
-            self.status = "not going"
-            print("registration is canceled for your account {self.user_name}")
+    def get_user(self):
+        return self.user_id
+    
+    def cancel_rsvp(self, event_id, user_id):
+        current_event = get_event(event_id)
+
+        if current_event is None:
+            return "event_not_found"
+
+        current_status = get_rsvp_status(event_id, user_id)
+        if current_status is None:
+            return "rsvp_not_found"
+
+        if current_status == "rejected":
+            return "cannot_cancel"
+        
+        return delete_rsvp(event_id, user_id)
 
     def submit_rsvp(self):
-        pass 
+        #verify the event + user exist
+        current_event = get_event(self.event_id)
+        if current_event == "not_found":
+            return "event_not_found"
+
+        current_user = get_user(self.user_id)
+        if current_user is None:
+            return "user_not_found"
+
+        #is regsitration open?
+        if not current_event["open_registration"]:
+            return "registration_closed"
+
+        #update current registration status
+        return add_rsvp(self.event_id, self.user_id)
 
 class EventRegistrationService:
     def __init__(self, host_id, attendee_id, event_id, registration_status) -> None:
@@ -246,33 +268,34 @@ class EventRegistrationService:
         else:
             return False  
 
-    def approve_waiting_list(self, event_host, event, wait_list, approval_list):
-        #check if organizer has permission
-        
-        #avaliability
-        capacity_reached = self.check_capacity(event)
-        if capacity_reached == False:
-            event = db.query(EventItem).filter(EventItem.Id == self.event_id).first()
-            #check event host
-            event_host_id = event_host
+    def approve_waiting_list(self, event_id, organizer_id, user_id, decision):
+        current_event = get_event(event_id)
 
-            #get next eligible wiatlisted registration
+        if current_event == "not_found":
+            return "event_not_found"
 
-            #host can set registration status for attendee to approved 
+        if current_event["organizer_id"] != organizer_id:
+            return "forbidden"
 
-            
-            #check status
-            if event_host_id == event.host_ID:
-                if self.registration_status == "approved":
-                    approval_list.append(self.attendee_id)
-                    wait_list.remove(self.attendee_id)
-                    print("{self.attendee_id} is approved for {self.event_id}")
-                elif self.registration_status == "pending":
-                    print("{self.attendee_id} is pending for {self.event_id}")
-        else:
-            print("Event is full already! Come back next time!")
-        
-            
+        #check status
+        if decision not in ("approved", "rejected"):
+            return "pending_status"
+
+        user_rsvp_status = get_rsvp_status(event_id, user_id)
+        if user_rsvp_status is None:  
+            return "rsvp_not_found"
+
+        if user_rsvp_status != "pending":
+            return "already_processed"
+
+        #check capacity if approved
+        if decision == "approved":
+            approved_count = get_approved_rsvp_count(event_id)
+            if approved_count >= current_event["max_capacity"]:
+                return "event_full"
+
+        return update_rsvp_status(event_id, user_id, decision)
+
 def host_event(
     host_name, host_email, event_id, title, date, time,
     zip_code, address, description, max_capacity, user_id,

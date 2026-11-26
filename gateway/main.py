@@ -1,12 +1,27 @@
 import os
 import pytest 
+#import pytest 
 from pathlib import Path
-from ..data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
-from ..services.user_service.account import (
+from data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
+from services.user_service.account import (
     create_event,
     AttendeeDisplay,
     OrganizerDisplay,
-    UserProfile
+    UserProfile,
+    EventRegistration as registration,
+    EventRegistrationService as registration_service
+)
+
+from data.event_database import (
+    add_user_event, 
+    update_event_name, 
+    get_event, 
+    update_start_date_time, 
+    update_end_date_time, 
+    update_event_location, 
+    update_event_description, 
+    update_event_capacity, 
+    delete_event
 )
 
 from unittest.mock import Mock, call
@@ -99,3 +114,199 @@ def test_add_zip_code():
     # Test invalid NYC ZIP code
     with pytest.raises(ValueError, match="Please enter a valid NYC ZIP code"):
         profile.add_zip_code(["12345"], "home")
+
+
+#test add event
+event_id = add_user_event(
+    event_name="Python Networking Workshop",
+    start_date_time="2026-12-15 14:00",
+    organizer_id=1,
+    max_capacity=30,
+    end_date_time="2026-12-15 16:00",
+    event_location="Hunter College",
+    zip_code="10065",
+    borough="Manhattan",
+    description="A workshop for students interested in Python and software development."
+)
+
+print("Created event ID:", event_id)
+
+#get event daya
+# Get event data
+event_data = get_event(event_id)
+print(event_data)
+
+organizer = event_data["organizer_id"]
+
+# Update event name
+result = update_event_name(event_id, "Tech Mixer", organizer)
+print(result)
+
+# Update start date/time
+result = update_start_date_time(event_id, "2026-12-15 10:00", organizer)
+print(result)
+
+# Update end date/time
+result = update_end_date_time(event_id, "2026-12-15 16:00", organizer)
+print(result)
+
+# Update event location
+result = update_event_location(
+    event_id,
+    "Brooklyn College",
+    organizer,
+    new_borough="Brooklyn",
+    new_zip_code="11229"
+)
+print(result)
+
+# Update description
+result = update_event_description(
+    event_id,
+    "new_description",
+    organizer
+)
+print(result)
+
+# Retrieve updated event
+event_data = get_event(event_id)
+print("Updated event:", event_data)
+
+def test_update_event_capacity(test_event):
+    print("Before update:", get_event(test_event)["max_capacity"])
+
+    result = update_event_capacity(test_event, 50, 1)
+    print("Update result:", result)
+
+    updated_event = get_event(test_event)
+    print("After update:", updated_event["max_capacity"])
+    print("Full event:", updated_event)
+
+    assert result == "updated"
+    assert updated_event["max_capacity"] == 50
+
+print(test_update_event_capacity(event_id))
+
+
+def test_update_capacity_wrong_organizer(test_event):
+    result = update_event_capacity(test_event, 50, 9999)
+
+    assert result == "forbidden"
+    assert get_event(test_event)["max_capacity"] == 50
+
+print(test_update_capacity_wrong_organizer(event_id))
+
+
+def test_update_capacity_event_not_found():
+    result = update_event_capacity(999999, 50, 1001)
+
+    assert result == "not_found"
+
+test_update_capacity_event_not_found()
+
+def test_delete_event_wrong_organizer(test_event):
+    result = delete_event(test_event, 9999)
+
+    assert result == "forbidden"
+    assert get_event(test_event) is not None
+print(test_delete_event_wrong_organizer(event_id))
+
+def test_delete_event(test_event):
+    result = delete_event(test_event, 1)
+
+    assert result == "deleted"
+    assert get_event(test_event) is None
+
+print(test_delete_event(event_id))
+
+def test_delete_event_not_found():
+    result = delete_event(999999, 1001)
+
+    assert result == "not_found"
+test_delete_event_not_found()
+
+#event registration tests (attendee)
+def test_submit_rsvp_event_not_found(monkeypatch):
+    monkeypatch.setattr(registration, "get_event", lambda event_id: None)
+    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+
+    assert rsvp.submit_rsvp() == "event_not_found"
+
+def test_submit_rsvp_user_not_found(monkeypatch):
+    monkeypatch.setattr(
+        registration,
+        "get_event",
+        lambda event_id: {"open_registration": True}
+    )
+    monkeypatch.setattr(registration, "get_user", lambda user_id: None)
+
+    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+
+    assert rsvp.submit_rsvp() == "user_not_found"
+
+def test_submit_rsvp_success(monkeypatch):
+    monkeypatch.setattr(
+        registration,
+        "get_event",
+        lambda event_id: {"open_registration": True}
+    )
+    monkeypatch.setattr(registration, "get_user", lambda user_id: {"user_id": user_id})
+    monkeypatch.setattr(registration, "add_rsvp", lambda event_id, user_id: "pending")
+
+    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+
+    assert rsvp.submit_rsvp() == "pending"
+
+#event registration service (host)
+def make_service():
+    return registration.EventRegistrationService(
+        host_id=1,
+        attendee_id=25,
+        event_id=10,
+        registration_status="pending"
+    )
+
+def test_approve_rsvp_forbidden(monkeypatch):
+    #set test
+    monkeypatch.setattr(
+        registration,
+        "get_event",
+        lambda event_id: {"organizer_id": 2, "max_capacity": 30}
+    )
+
+    #use tested event registration 
+    service = make_service()
+    result = service.approve_waiting_list(10, 1, 25, "approved")
+    assert result == "forbidden"
+
+def test_approve_rsvp_event_full(monkeypatch):
+    monkeypatch.setattr(
+        registration,
+        "get_event",
+        lambda event_id: {"organizer_id": 1, "max_capacity": 30}
+    )
+    monkeypatch.setattr(
+        registration,
+        "get_approved_rsvp_count",
+        lambda event_id: 30
+    )
+
+    service = make_service()
+    result = service.approve_waiting_list(10, 1, 25, "approved")
+    assert result == "event_full"
+
+def test_reject_rsvp_success(monkeypatch):
+    monkeypatch.setattr(
+        registration,
+        "get_event",
+        lambda event_id: {"organizer_id": 1, "max_capacity": 30}
+    )
+    monkeypatch.setattr(
+        registration,
+        "update_rsvp_status",
+        lambda event_id, user_id, decision: "updated"
+    )
+
+    service = make_service()
+    result = service.approve_waiting_list(10, 1, 25, "rejected")
+    assert result == "updated"
