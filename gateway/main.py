@@ -1,5 +1,6 @@
 import os
 import pytest 
+import asyncio
 #import pytest 
 from pathlib import Path
 from data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
@@ -23,6 +24,8 @@ from data.event_database import (
     update_event_capacity, 
     delete_event
 )
+
+from .programPath import get_user_profile
 
 from unittest.mock import Mock, call
 #test database files load correctly
@@ -115,6 +118,30 @@ def test_add_zip_code():
     with pytest.raises(ValueError, match="Please enter a valid NYC ZIP code"):
         profile.add_zip_code(["12345"], "home")
 
+#profile test
+username = "Ryan"
+user_id = 1
+user_email = "ryan@gmail.com"
+home_zip = 11301
+desired_zip_code_list = [11229, 11230, 10010, 11368, 11367, 10301]
+user_bio = "karoke and film"
+events_view_list = [""]
+event_save_list = []
+event_attend_list = []
+event_dismissed_list = []
+event_rated_dict = {}
+hobby_rated_list = {"Film": 10, "Sports": 9, "Theater": 10, "Hiking": 7, "Nature": 8}
+User = UserProfile(user_id, username, user_email, home_zip, desired_zip_code_list, user_bio, events_view_list, event_save_list, event_attend_list, event_dismissed_list, event_rated_dict, hobby_rated_list)
+
+print("User hobbies:", User.hobbies_rated)
+print("desired zip codes:", User.desired_zip_codes)
+print("home zip code:", User.home_zip_code)
+
+async def test_profile_api():
+    retrieved_profile = await get_user_profile(User.user_id)
+    print("Retrieved profile:", retrieved_profile)
+
+asyncio.run(test_profile_api())
 
 #test add event
 event_id = add_user_event(
@@ -225,7 +252,8 @@ def test_delete_event_not_found():
     assert result == "not_found"
 test_delete_event_not_found()
 
-#event registration tests (attendee)
+#rsvp tests
+#event registration tests (attendee) 
 def test_submit_rsvp_event_not_found(monkeypatch):
     monkeypatch.setattr(registration, "get_event", lambda event_id: None)
     rsvp = registration.EventRegistration(1, 10, 25, "Alex")

@@ -1,7 +1,21 @@
 from abc import ABC, abstractmethod 
 from unittest.mock import Mock, call
 from copy import deepcopy
-from data.event_database import create_tables, add_user_event, get_event, get_user, add_rsvp, update_rsvp_status, get_approved_rsvp_count, get_rsvp_status, delete_rsvp
+from data.event_database import (get_event, 
+    get_user, 
+    add_rsvp, 
+    update_rsvp_status, 
+    get_approved_rsvp_count, 
+    get_rsvp_status, 
+    delete_rsvp, 
+    add_friend_request, 
+    remove_friend_request, 
+    approve_friend_requests, 
+    reject_friend_request, 
+    remove_friend_from_table, 
+    add_friend_to_table, 
+    get_friend_names
+)
 
 class Observer(ABC):
     @abstractmethod
@@ -29,7 +43,7 @@ class Subject(ABC):
 
 #user
 class UserProfile:
-    def __init__(self, user_id, name, email, home_zip_code, desired_zip_codes, bio, events_viewed, events_saved, events_attended, events_dismissed, events_rated, hobbies_rated):
+    def __init__(self, user_id, name, email, home_zip_code, desired_zip_codes, bio, events_viewed, events_saved, events_attended, events_dismissed, events_rated, hobbies_rated, friends= None):
         self.user_id = user_id
         self.name = name 
         self.email = email 
@@ -45,6 +59,7 @@ class UserProfile:
         self.events_rated = events_rated or {}
 
         self.hobbies_rated = hobbies_rated or {}
+        self.friends = get_friend_names(user_id)
 
     def edit_profile(self, name, email, bio):
         self.name = name 
@@ -73,6 +88,37 @@ class UserProfile:
             self.events_attended.append(event)
         elif event_list == "dismiss":
             self.events_dismissed.append(event)
+
+    def send_friend_request(self, friend_id):
+        return add_friend_request(self.user_id, friend_id) 
+    
+    def accept_friend_request(self, friend_id):
+        return approve_friend_requests(self.user_id, friend_id)
+
+    def reject_request(self, friend_id):
+        return reject_friend_request(self.user_id, friend_id)
+
+    def remove_request(self, friend_id):
+        return remove_friend_request(self.user_id, friend_id)
+
+    def add_friend(self, friend_id):
+        result = add_friend_to_table(self.user_id, friend_id)
+
+        if result == "friend_added":
+            self.friends = get_friend_names(self.user_id)
+
+        return result
+
+    def remove_friend(self, friend_id):
+        result = remove_friend_from_table(self.user_id, friend_id)
+
+        if result == "friend_removed":
+            self.friends = get_friend_names(self.user_id)
+
+        return result
+
+    def get_friends(self):
+        return self.friends
     
     def add_zip_code(self, zip_codes, zip_code_list):
         nyc_zips = ["10001", "10002", "10003", "10004", "10005", "10006", "10007", "10009", "10010", "10011", "10012", "10013", "10014", "10016", "10017", "10018", "10019", "10021", "10022", "10023", "10024", "10025", "10026", "10027", "10028", "10029", "10030", "10031", "10032", "10033", "10034", "10035", "10036", "10037", "10038", "10039", "10040", "10044", "10065", "10069", "10075", "10128", "10280", "10282",
@@ -173,20 +219,35 @@ def create_event():
 
 #attendee can only see event name, zip code, location, date, description 
 class AttendeeDisplay(Observer):
-    def __init__(self):
+    def __init__(self, user_profile):
+        self.user_profile = user_profile
         self.state = {}
         
     def update(self, event):
         #get the updated data
         self.state = deepcopy(event.getState())
-        self.display()
+        self.display(event)
+
+    def view_friends(self, event):
+        #get attendee's friend id
+        attendee_list = event.attendees 
+        friends = self.user_profile.get_friends()
+        
+        view = []
+        for attendee in attendee_list:
+            if attendee in friends:
+                friend = get_user(attendee)
+                view.append(friend["name"])
+
+        return view 
     
-    def display(self):
+    def display(self, event):
         print(self.state["Title"])
         print(self.state["ZipCode"])
         print(self.state["Address"])
         print(self.state["Date"])
         print(self.state["Description"])
+        print("Friends attending:", self.view_friends(event))      
 
 #oragnizer sees everything attendee sees but also list of attendees
 class OrganizerDisplay(Observer):
@@ -211,10 +272,10 @@ class OrganizerDisplay(Observer):
 
 class EventRegistration:
     def __init__(self, registration_id, event_id, user_id, user_name) -> None:
-        self.registration_id = registration_id
+        self.registration_id = None 
         self.event_id = event_id
         self.user_id = user_id
-        self.user_name = user_name 
+        self.user_name = None
         self.status = "pending"
 
     def get_user(self):
@@ -238,7 +299,7 @@ class EventRegistration:
     def submit_rsvp(self):
         #verify the event + user exist
         current_event = get_event(self.event_id)
-        if current_event == "not_found":
+        if current_event is None:
             return "event_not_found"
 
         current_user = get_user(self.user_id)
@@ -248,9 +309,15 @@ class EventRegistration:
         #is regsitration open?
         if not current_event["open_registration"]:
             return "registration_closed"
+        
+        self.registration_id = add_rsvp(self.event_id, self.user_id)
+        if self.registration_id == "duplicate_rsvp":
+            return "duplicate_rsvp"
 
         #update current registration status
-        return add_rsvp(self.event_id, self.user_id)
+        return self.status
+
+    def see_friends(self, user_id)
 
 class EventRegistrationService:
     def __init__(self, host_id, attendee_id, event_id, registration_status) -> None:
@@ -271,7 +338,7 @@ class EventRegistrationService:
     def approve_waiting_list(self, event_id, organizer_id, user_id, decision):
         current_event = get_event(event_id)
 
-        if current_event == "not_found":
+        if current_event is None:
             return "event_not_found"
 
         if current_event["organizer_id"] != organizer_id:
@@ -279,7 +346,7 @@ class EventRegistrationService:
 
         #check status
         if decision not in ("approved", "rejected"):
-            return "pending_status"
+            return "invalid_status"
 
         user_rsvp_status = get_rsvp_status(event_id, user_id)
         if user_rsvp_status is None:  

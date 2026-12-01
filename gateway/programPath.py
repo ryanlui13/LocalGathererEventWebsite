@@ -4,8 +4,8 @@ import os
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from data.event_database import get_event, get_user, add_rsvp
-from services.ser_service.account import EventRegistration, EventRegistrationService
+from data.event_database import get_event, get_user, add_rsvp, get_rsvp_status
+from services.user_service.account import EventRegistration, EventRegistrationService, UserProfile
 app = FastAPI()
 
 # Address of the C# user service. Override with the USER_SERVICE_URL env var
@@ -90,7 +90,6 @@ async def get_user_profile(user_id: int):
     check(response)
     return response.json()
 
-
 @app.post("/api/change-password")
 async def change_password(payload: dict):
     response = await call_service(USER_SERVICE_URL, "POST", "/change-password", json=payload)
@@ -131,27 +130,84 @@ async def get_event_route(event_id: int):
 event_service = EventRegistration()
 @app.post("/api/events/{event_id}/rsvp")
 async def submit_attendee_rsvp(event_id: int, user_id: int):
-    attnedee_status = event_service.submit_rsvp(event_id, user_id)
+    event_service = EventRegistration(event_id, user_id)
+    attnedee_status = event_service.submit_rsvp()
 
-    return {"attendee rsvp submitted": attnedee_status}
-
+    return {
+         "registration_id": event_service.registration_id,
+        "event_id": event_service.event_id,
+        "user_id": event_service.user_id,
+        "user_name": event_service.user_name,
+        "status": attnedee_status
+    }
 
 #attendee cancels rsvp
 @app.delete("/api/events/{event_id}/rsvp")
 async def cancel_attendee_rsvp(event_id: int, user_id: int):
+    event_service = EventRegistration(event_id, user_id)
     attendee_status = event_service.cancel_rsvp(event_id, user_id)
 
     return {"attendee rsvp canceled": attendee_status}
 
 #host approves each attendee
-registration_service = EventRegistrationService()
 
 @app.patch("/api/events/{event_id}/rsvps/{user_id}")
 async def host_approves_attendee_rsvp(event_id: int, user_id: int, host_id: int, decision: str):
+    registration_status = get_rsvp_status(event_id, user_id)
     #approve waiting list
+    registration_service = EventRegistrationService(host_id, user_id, event_id, registration_status)
     host_set_attendee_status = registration_service.approve_waiting_list(event_id, host_id, user_id, decision)
 
-    return host_set_attendee_status
+    return {"status": host_set_attendee_status}
+
+# -- friends ---- 
+#get friends 
+@app.get("/api/users/{user_id}/friends")
+async def get_user_friends(user_id: int):
+    user_profile = UserProfile(user_id)
+    user_friends = user_profile.get_friends()
+    
+    return {"friends": user_friends} 
+
+#remove friend 
+@app.delete("/api/users/{user_id}/friends/{friend_id}")
+async def remove_user_friend(user_id: int, friend_id: int):
+    user_profile = UserProfile(user_id)
+    removed_friend = user_profile.remove_friend(friend_id)
+
+    return {"status": removed_friend}
+
+#send request
+@app.post("/api/users/{sender_id}/friend-requests/{receiver_id}")
+async def send_user_friend_request(sender_id: int, receiver_id: int):
+    user_profile = UserProfile(sender_id)
+    sent_request = user_profile.send_friend_request(receiver_id)
+
+    return {"status": sent_request}
+
+#withdraw request
+@app.delete("/api/users/{receiver_id}/friend-requests/{sender_id}")
+async def withdraw_user_friend_request(sender_id: int, receiver_id: int):
+    user_profile = UserProfile(sender_id)
+    withdrawed_request = user_profile.remove_request(receiver_id)
+
+    return {"status": withdrawed_request}
+
+#accept request
+@app.patch("/api/users/{receiver_id}/friend-requests/{sender_id}/accept")
+async def accept_user_friend_request(sender_id: int, receiver_id: int):
+    user_profile = UserProfile(receiver_id)
+    accepted_request = user_profile.accept_friend_request(sender_id)
+
+    return {"status": accepted_request}
+
+# Reject friend request
+@app.patch("/api/users/{receiver_id}/friend-requests/{sender_id}/reject")
+async def reject_user_friend_request(sender_id: int, receiver_id: int):
+    user_profile = UserProfile(receiver_id)
+    rejected_request = user_profile.reject_request(sender_id)
+
+    return {"status": rejected_request}
 
 # ---------- Community service ----------
 # Known limitation: the user ID comes from the URL, so the gateway trusts the browser.

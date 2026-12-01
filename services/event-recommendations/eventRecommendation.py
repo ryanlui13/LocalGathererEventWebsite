@@ -104,7 +104,7 @@ hobbies_rated_dict = {"Film": 10, "Sports": 9, "Theater": 10, "Hiking": 7, "Natu
 events_df = "insert dataset here"
 
 user = UserProfile(username, user_email, home_zip, desired_zip_code_list, bio, view_list, save_list, attended_list, dismissed_list, events_rated_list, hobbies_rated_dict)
-recommendations = RecommendationEngine(user, events_df)
+recommendations = RecommendationEngine(user, events_df, )
 
 user_zip_results = recommendations.zip_code_based()
 user_hobbies_results = recommendations.hobby_based()

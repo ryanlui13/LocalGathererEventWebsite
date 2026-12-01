@@ -42,15 +42,36 @@ def create_tables():
         """)
 
         conn.execute("""
-        CREATE TABLE IF NOT EXISTS event_rsvps (
-            rsvp_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'approved', 'rejected')),
-            UNIQUE (event_id, user_id)
-    )
-""")
+            CREATE TABLE IF NOT EXISTS event_rsvps (
+                rsvp_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'approved', 'rejected')),
+                UNIQUE (event_id, user_id)
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS friend_requests (
+                request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'accepted', 'rejected')),
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (sender_id, receiver_id)
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS friends (
+                user_id INTEGER NOT NULL,
+                friend_id INTEGER NOT NULL,
+                PRIMARY KEY (user_id, friend_id),
+                CHECK (user_id != friend_id) 
+            )
+        """)
         
 if __name__ == "__main__": # need to be fix and dicuss, it should be setup from the startup code.
     create_tables()
@@ -63,6 +84,181 @@ if __name__ == "__main__": # need to be fix and dicuss, it should be setup from 
 
     print("Tables created.")
       
+#friend request tables
+def add_friend_request(sender_id, receiver_id):
+    if sender_id == receiver_id:
+        return "cannot_friend_self"
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO friend_requests (sender_id, receiver_id)
+                VALUES (?, ?)
+                """,
+                (sender_id, receiver_id)
+            )
+            return cursor.lastrowid
+
+    except sqlite3.IntegrityError:
+        return "duplicate_request"
+
+def remove_friend_request(sender_id, receiver_id):
+    if sender_id == receiver_id:
+        return "cannot_remove_self_request"
+
+    # Receiver removes a friend request
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                DELETE FROM friend_requests
+                WHERE sender_id = ? AND receiver_id = ?
+                AND status = 'pending'
+                """,
+                (sender_id, receiver_id)
+            )
+
+            if cursor.rowcount == 0:
+                return "friend_request_not_found"
+
+            return "friend_request_removed"
+
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+def approve_friend_requests(sender_id, receiver_id):
+    if sender_id == receiver_id:
+        return "cannot_approve_self_request"
+    try: 
+        #request is appvoed
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute("""
+                UPDATE friend_requests
+                SET status = 'approved'
+                WHERE sender_id = ? AND receiver_id = ?
+                AND status = 'pending'    
+            """, (sender_id, receiver_id))
+            if cursor.rowcount == 0:
+                return "friend_request_not_found"
+
+
+            #insert both sender and receiver into friends table 
+            conn.execute("""
+                INSERT INTO friend (user_id, friend_id)
+                VALUES (?, ?), (?, ?)
+            """, (sender_id, receiver_id, receiver_id, sender_id))
+            return "friend_request_approved"
+
+    except sqlite3.Error as e:
+        return f"datasbase_error: {e}"
+
+def reject_friend_request(sender_id, receiver_id):
+    if sender_id == receiver_id:
+        return "cannot_reject_self_request"
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                UPDATE friend_requests
+                SET status = 'rejected'
+                WHERE sender_id = ? AND receiver_id = ?
+                AND status = 'pending'
+                """,
+                (sender_id, receiver_id)
+            )
+
+            if cursor.rowcount == 0:
+                return "friend_request_not_found"
+
+            return "friend_request_rejected"
+
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+#friend table
+def add_friend_to_table(user_id, friend_id):
+    if user_id == friend_id:
+        return "cannot_add_self"
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute(
+                """
+                INSERT INTO friends (user_id, friend_id)
+                VALUES (?, ?), (?, ?)
+                """,
+                (user_id, friend_id, friend_id, user_id)
+            )
+
+            return "friend_added"
+
+    except sqlite3.IntegrityError:
+        return "friend_already_exists"
+
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+def remove_friend_from_table(user_id, friend_id):
+    if user_id == friend_id:
+        return "cannot_remove_self"
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                DELETE FROM friends
+                WHERE (user_id = ? AND friend_id = ?)
+                   OR (user_id = ? AND friend_id = ?)
+                """,
+                (user_id, friend_id, friend_id, user_id)
+            )
+
+            if cursor.rowcount == 0:
+                return "friend_not_found"
+
+            return "friend_removed"
+
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+def get_friend_ids(user_id):
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                SELECT friend_id
+                FROM friends
+                WHERE user_id = ?
+                """,
+                (user_id,)
+            )
+
+            return [row[0] for row in cursor.fetchall()]
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+def get_friend_names(user_id):
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                SELECT users.name
+                FROM friends
+                JOIN users
+                    ON friends.friend_id = users.user_id
+                WHERE friends.user_id = ?
+                """,
+                (user_id,)
+            )
+
+            return [row[0] for row in cursor.fetchall()]
+
+    except sqlite3.Error as e:
+        return f"database_error: {e}"
+
+#event tables 
 def add_user_event(event_name, start_date_time, organizer_id, max_capacity,
                    end_date_time=None, event_location=None, zip_code=None, borough=None, description = None):
     with sqlite3.connect(DB_PATH) as conn:          # commits automatically at the end
@@ -227,13 +423,20 @@ def get_user(user_id):
     return dict(row) if row else None 
 
 def add_rsvp(event_id, user_id):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("""
-            INSERT INTO event_rsvps (event_id, user_id)
-            VALUES (?, ?)
-        """, (event_id, user_id))
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO event_rsvps (event_id, user_id)
+                VALUES (?, ?)
+                """,
+                (event_id, user_id)
+            )
 
-    return "pending"
+            return cursor.lastrowid
+
+    except sqlite3.IntegrityError:
+        return "duplicate_rsvp"
 
 def get_rsvp_status(event_id, user_id):
     with sqlite3.connect(DB_PATH) as conn:
