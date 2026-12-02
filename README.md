@@ -22,6 +22,8 @@ Engineering Software Products ch. 1.>
 
 ## Testing
 
+See [docs/testing.md](docs/testing.md).
+
 <How to run the tests, and what they cover.>
 
 ```
