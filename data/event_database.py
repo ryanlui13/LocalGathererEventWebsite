@@ -107,7 +107,7 @@ def remove_friend_request(sender_id, receiver_id):
     if sender_id == receiver_id:
         return "cannot_remove_self_request"
 
-    # Receiver removes a friend request
+    # Sender withdraws an outgoing pending friend request
     try:
         with sqlite3.connect(DB_PATH) as conn:
             cursor = conn.execute(
@@ -135,7 +135,7 @@ def approve_friend_requests(sender_id, receiver_id):
         with sqlite3.connect(DB_PATH) as conn:
             cursor = conn.execute("""
                 UPDATE friend_requests
-                SET status = 'approved'
+                SET status = 'accepted'
                 WHERE sender_id = ? AND receiver_id = ?
                 AND status = 'pending'    
             """, (sender_id, receiver_id))
@@ -145,7 +145,7 @@ def approve_friend_requests(sender_id, receiver_id):
 
             #insert both sender and receiver into friends table 
             conn.execute("""
-                INSERT INTO friend (user_id, friend_id)
+                INSERT INTO friends (user_id, friend_id)
                 VALUES (?, ?), (?, ?)
             """, (sender_id, receiver_id, receiver_id, sender_id))
             return "friend_request_approved"

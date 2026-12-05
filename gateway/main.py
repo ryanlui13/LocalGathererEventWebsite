@@ -1,6 +1,7 @@
 import os
 import pytest 
 import asyncio
+import sqlite3
 #import pytest 
 from pathlib import Path
 from data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
@@ -22,7 +23,8 @@ from data.event_database import (
     update_event_location, 
     update_event_description, 
     update_event_capacity, 
-    delete_event
+    delete_event,
+    DB_PATH
 )
 
 from .programPath import get_user_profile
@@ -338,3 +340,19 @@ def test_reject_rsvp_success(monkeypatch):
     service = make_service()
     result = service.approve_waiting_list(10, 1, 25, "rejected")
     assert result == "updated"
+
+with sqlite3.connect(DB_PATH) as conn:
+    users = conn.execute(
+        "SELECT user_id, name FROM users LIMIT 10"
+    ).fetchall()
+
+    print("Users:", users)
+
+    tables = conn.execute(
+        """
+        SELECT name FROM sqlite_master
+        WHERE type = 'table'
+        """
+    ).fetchall()
+
+    print("Tables:", tables)

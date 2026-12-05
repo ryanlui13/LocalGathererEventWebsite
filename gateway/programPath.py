@@ -127,25 +127,24 @@ async def get_event_route(event_id: int):
 # --events---
 
 #attendee submits rsvp
-event_service = EventRegistration()
 @app.post("/api/events/{event_id}/rsvp")
 async def submit_attendee_rsvp(event_id: int, user_id: int):
-    event_service = EventRegistration(event_id, user_id)
-    attnedee_status = event_service.submit_rsvp()
+    event_service = EventRegistration(registration_id = None, event_id = event_id, user_id = user_id, user_name = None)
+    attendee_status = event_service.submit_rsvp()
 
     return {
-         "registration_id": event_service.registration_id,
+        "registration_id": event_service.registration_id,
         "event_id": event_service.event_id,
         "user_id": event_service.user_id,
         "user_name": event_service.user_name,
-        "status": attnedee_status
+        "status": attendee_status
     }
 
 #attendee cancels rsvp
 @app.delete("/api/events/{event_id}/rsvp")
 async def cancel_attendee_rsvp(event_id: int, user_id: int):
-    event_service = EventRegistration(event_id, user_id)
-    attendee_status = event_service.cancel_rsvp(event_id, user_id)
+    event_service = EventRegistration(registration_id = None, event_id = event_id, user_id = user_id, user_name = None)
+    attendee_status = event_service.cancel_rsvp(event_service.event_id, event_service.user_id)
 
     return {"attendee rsvp canceled": attendee_status}
 

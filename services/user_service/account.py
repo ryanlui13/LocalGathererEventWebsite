@@ -14,7 +14,9 @@ from data.event_database import (get_event,
     reject_friend_request, 
     remove_friend_from_table, 
     add_friend_to_table, 
-    get_friend_names
+    get_friend_names,
+    get_friend_ids,
+    create_tables
 )
 
 class Observer(ABC):
@@ -93,7 +95,12 @@ class UserProfile:
         return add_friend_request(self.user_id, friend_id) 
     
     def accept_friend_request(self, friend_id):
-        return approve_friend_requests(self.user_id, friend_id)
+        approval = approve_friend_requests(friend_id, self.user_id)
+
+        if approval == "friend_request_approved":
+            self.friends = get_friend_names(self.user_id)
+        
+        return approval 
 
     def reject_request(self, friend_id):
         return reject_friend_request(self.user_id, friend_id)
@@ -231,13 +238,18 @@ class AttendeeDisplay(Observer):
     def view_friends(self, event):
         #get attendee's friend id
         attendee_list = event.attendees 
-        friends = self.user_profile.get_friends()
+        friends = get_friend_ids(self.user_profile.user_id)
+
+        print("Attendees:", attendee_list)
+        print("Friends:", friends)
+        print("Friends type:", type(friends))
         
         view = []
         for attendee in attendee_list:
             if attendee in friends:
                 friend = get_user(attendee)
-                view.append(friend["name"])
+                if friend:
+                    view.append(friend["name"])
 
         return view 
     
@@ -317,8 +329,6 @@ class EventRegistration:
         #update current registration status
         return self.status
 
-    def see_friends(self, user_id)
-
 class EventRegistrationService:
     def __init__(self, host_id, attendee_id, event_id, registration_status) -> None:
         self.host_id = host_id
@@ -373,84 +383,123 @@ def host_event(
 
     return new_event
 
-
-#personal profile test
-username = "Ryan"
-user_id = 1
-user_email = "ryan@gmail.com"
-home_zip = 11301
-desired_zip_code_list = [11229, 11230, 10010, 11368, 11367, 10301]
-user_bio = "karoke and film"
-events_view_list = [""]
-event_save_list = []
-event_attend_list = []
-event_dismissed_list = []
-event_rated_dict = {}
-hobby_rated_list = {"Film": 10, "Sports": 9, "Theater": 10, "Hiking": 7, "Nature": 8}
-User = UserProfile(user_id, username, user_email, home_zip, desired_zip_code_list, user_bio, events_view_list, event_save_list, event_attend_list, event_dismissed_list, event_rated_dict, hobby_rated_list)
-
-#event test -> subject class 
-host_name = "Ryan"
-host_email = "ryan@gmail.com"
-id = 1
-event_title = "baseketball meetup"
-event_date = "11/20/2026"
-event_time = "2:00PM"
-event_zip_code = "10010"
-event_Address = "100 Central Park"
-event_description = "Friendly basketball tournament"
-event_attendees_list = []
-event_waiting_list = []
-event_current_capacity = 10
-event_max_capacity = 100
-open_registration = True 
-user_id = 1
-
-event = EventItem(
-    host_name, host_email, id, event_title,
-    event_date, event_time, event_zip_code,
-    event_Address, event_description,
-    event_attendees_list, event_waiting_list,
-    event_current_capacity, event_max_capacity,
-    open_registration, user_id
-)
-#alice and bob see 
-person1_display = AttendeeDisplay()
-person2_display = AttendeeDisplay()
-
-#host
-host_display = OrganizerDisplay()
-
-#add observers
-event.add_observer(person1_display)
-event.add_observer(person2_display)
-event.add_attendee(host_display)
-
-#notify observers to change display 
-event.notify_observers()
-
-#display observer class 
-#attendee
-
-person = "Bob"
-person2 = "alice"
-event.add_attendee(person)
-
-event.add_attendee(person2)
-
 def main():
-    event = create_event()
+    create_tables()
 
-    attendee_display = AttendeeDisplay()
+    #personal profile test
+    username = "Ryan"
+    user_id = 1
+    user_email = "ryan@gmail.com"
+    home_zip = 11301
+    desired_zip_code_list = [11229, 11230, 10010, 11368, 11367, 10301]
+    user_bio = "karoke and film"
+    events_view_list = [""]
+    event_save_list = []
+    event_attend_list = []
+    event_dismissed_list = []
+    event_rated_dict = {}
+    hobby_rated_list = {"Film": 10, "Sports": 9, "Theater": 10, "Hiking": 7, "Nature": 8}
+    User = UserProfile(user_id, username, user_email, home_zip, desired_zip_code_list, user_bio, events_view_list, event_save_list, event_attend_list, event_dismissed_list, event_rated_dict, hobby_rated_list)
+
+    ryan = UserProfile(
+        4, "Ryan", "ryan45@gmail.com", 11301,
+        [11229, 11230, 10010], "karaoke and film",
+        [], [], [], [], {}, 
+        {"Film": 10, "Sports": 9, "Theater": 10},
+        ["Bob", "Alice"]
+    )
+
+    # Bob's profile
+    bob = UserProfile(
+        2, "Bob", "bob@gmail.com", 11229,
+        [11229, 10010], "Basketball and hiking",
+        [], [], [], [], {},
+        {"Sports": 10, "Hiking": 8},
+        ["Ryan", "Alice"]
+    )
+
+    # Alice's profile
+    alice = UserProfile(
+        3, "Alice", "alice@gmail.com", 10010,
+        [10010, 11368], "Film and theater",
+        [], [], [], [], {},
+        {"Film": 9, "Theater": 10},
+        ["Ryan", "Bob"]
+    )
+
+    #event test -> subject class 
+    host_name = "Ryan"
+    host_email = "ryan@gmail.com"
+    id = 1
+    event_title = "baseketball meetup"
+    event_date = "11/20/2026"
+    event_time = "2:00PM"
+    event_zip_code = "10010"
+    event_Address = "100 Central Park"
+    event_description = "Friendly basketball tournament"
+    event_attendees_list = []
+    event_waiting_list = []
+    event_current_capacity = 10
+    event_max_capacity = 100
+    open_registration = True 
+    user_id = User.user_id
+
+    event = EventItem(
+        host_name, host_email, id, event_title,
+        event_date, event_time, event_zip_code,
+        event_Address, event_description,
+        event_attendees_list, event_waiting_list,
+        event_current_capacity, event_max_capacity,
+        open_registration, user_id
+    )
+    #alice and bob see 
+    ryan_display = AttendeeDisplay(ryan)
+    bob_display = AttendeeDisplay(bob)
+    alice_display = AttendeeDisplay(alice)
+
+    #host
+    host_display = OrganizerDisplay()
+
+    #add observers
+    event.add_observer(ryan_display)
+    event.add_observer(bob_display)
+    event.add_observer(alice_display)
+
+    #notify observers to change display 
+    event.notify_observers()
+
+    #display observer class 
+    #attendee
+
+    person = "Bob"
+    person2 = "alice"
+    event.add_attendee(bob.user_id)
+    event.add_attendee(alice.user_id)
+    event.add_observer(host_display)
+
+    event = create_event()
+    print("event is: ", event)
+    print("Ryan sends bob a request:")
+    print(ryan.send_friend_request(bob.user_id))
+    print(bob.accept_friend_request(ryan.user_id))
+    print("Bob's friends are: ", bob.get_friends())
+    print("Ryan's friends are: ", ryan.get_friends())
+    
+    attendee_display = AttendeeDisplay(ryan)
     host_display = OrganizerDisplay()
 
     event.add_observer(attendee_display)
     event.add_observer(host_display)
 
     print("\n--- Adding an attendee ---")
-    event.add_attendee("Bob")
-    attendee_display.display()
+    event.add_attendee(bob.user_id)
+    event.add_attendee(alice.user_id)
+
     host_display.display()
+
+    print("Ryan's friends:", get_friend_ids(4))
+    print("Bob's friends:", get_friend_ids(2))
+    print("Alice's friends:", get_friend_ids(3))
 
     print("\n--- Updating event location ---")
     event.update_location(
