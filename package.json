@@ -1,0 +1,41 @@
+{
+  "name": "se-project-group-2",
+  "version": "1.0.0",
+  "description": "**Group:** Group 2",
+  "main": "javascript.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "jest",
+    "lint:js": "eslint .",
+    "lint:css": "stylelint \"**/*.css\"",
+    "lint:html": "html-validate \"**/*.html\"",
+    "check": "npm run lint:js && npm run lint:css && npm run lint:html && npm test"
+  },
+  "jest": {
+    "testEnvironment": "jsdom"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/issues"
+  },
+  "homepage": "https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.12.0",
+    "globals": "^17.13.0",
+    "html-validate": "^11.16.2",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "stylelint": "^17.16.0",
+    "stylelint-config-standard": "^40.0.0"
+  }
+}
