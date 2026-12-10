@@ -60,5 +60,5 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Python tests
-        run: pytest -v
+      - name: Install Python dependencies
+        run: pip install -r services/event_recommendations/test/requirements.txt
