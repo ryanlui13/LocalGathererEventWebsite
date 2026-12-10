@@ -61,4 +61,4 @@ jobs:
         run: pip install -r services/event_recommendations/test/requirements.txt
 
       - name: Run Python tests
-        run: pytest -v
+        run: pytest -v services/event_recommendations/test
