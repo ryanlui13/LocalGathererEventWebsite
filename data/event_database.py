@@ -1,5 +1,6 @@
 import sqlite3
 import json 
+import os
 from pathlib import Path
 
 #Not tested yet
@@ -9,18 +10,18 @@ def create_tables():
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS user_events (
-                event_id        INTEGER PRIMARY KEY AUTOINCREMENT,
-                event_name      TEXT NOT NULL,
-                max_capacity    INTEGER NOT NULL,
-                open_registration   TEXT,
+                event_id TEXT PRIMARY KEY,
+                event_name TEXT NOT NULL,
+                max_capacity INTEGER,
+                open_registration TEXT,
                 start_date_time TEXT NOT NULL,
-                end_date_time   TEXT,
-                event_location  TEXT,
-                zip_code        TEXT,
-                borough         TEXT,
-                description     TEXT,
-                organizer_id  INTEGER NOT NULL,
-                created_at      TEXT DEFAULT CURRENT_TIMESTAMP
+                end_date_time TEXT,
+                event_location TEXT,
+                zip_code TEXT,
+                borough TEXT,
+                description TEXT,
+                organizer_id INTEGER,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
         """)
 
@@ -72,17 +73,100 @@ def create_tables():
                 CHECK (user_id != friend_id) 
             )
         """)
-        
-if __name__ == "__main__": # need to be fix and dicuss, it should be setup from the startup code.
-    create_tables()
 
+#add data to sql database
+def insert_parks_events(events_df):
     with sqlite3.connect(DB_PATH) as conn:
-        columns = conn.execute("PRAGMA table_info(user_events)").fetchall()
+        conn.executemany(
+            """
+            INSERT OR REPLACE INTO user_events (
+                event_id,
+                event_name,
+                max_capacity,
+                open_registration,
+                start_date_time,
+                end_date_time,
+                event_location,
+                zip_code,
+                description,
+                organizer_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    str(row.event_id),
+                    row.event_name,
+                    row.max_capacity,
+                    row.open_registration,
+                    row.start_date_time,
+                    row.end_date_time,
+                    row.event_location,
+                    row.zip_code,
+                    row.description,
+                    row.organizer_id
+                )
+                for row in events_df.itertuples(index=False)
+            ]
+        )
+
+    print(f"Inserted {len(events_df)} NYC Parks events.")
+
+
+def reset_database():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("PRAGMA foreign_keys = OFF")
+
+        conn.execute("DROP TABLE IF EXISTS event_rsvps")
+        conn.execute("DROP TABLE IF EXISTS friend_requests")
+        conn.execute("DROP TABLE IF EXISTS friends")
+        conn.execute("DROP TABLE IF EXISTS user_events")
+        conn.execute("DROP TABLE IF EXISTS users")
+
+    print("Old tables deleted.")
+
+if __name__ == "__main__":
+    reset_database()
+    create_tables()
+    print("Fresh database created.")
+    
+    with sqlite3.connect(DB_PATH) as conn:
+        cursor = conn.execute("""
+            SELECT event_id, event_name
+            FROM user_events
+            LIMIT 5
+        """)
+
+        rows = cursor.fetchall()
+        count = conn.execute(
+            "SELECT COUNT(*) FROM user_events"
+        ).fetchone()
+
+        print("Number of events:", count[0])
+
+        columns = conn.execute(
+            "PRAGMA table_info(user_events)"
+        ).fetchall()
 
         for column in columns:
-            print(column[1])
+            print(column)
 
-    print("Tables created.")
+        for row in rows:
+            print(row)
+    #with sqlite3.connect(DB_PATH) as conn:
+    #    conn.execute("""
+    #        ALTER TABLE user_events
+    #        DROP COLUMN external_event_id
+    #    """)
+
+    #    columns = conn.execute(
+    #        "PRAGMA table_info(user_events)"
+    #    ).fetchall()
+
+    #    for column in columns:
+    #        print(column[1])
+
+    #print("Tables created.")
       
 #friend request tables
 def add_friend_request(sender_id, receiver_id):
@@ -259,18 +343,20 @@ def get_friend_names(user_id):
         return f"database_error: {e}"
 
 #event tables 
-def add_user_event(event_name, start_date_time, organizer_id, max_capacity,
-                   end_date_time=None, event_location=None, zip_code=None, borough=None, description = None):
-    with sqlite3.connect(DB_PATH) as conn:          # commits automatically at the end
-        cursor = conn.execute(
+
+def add_user_event(event_id, event_name, start_date_time, organizer_id=None, max_capacity=None,
+                   end_date_time=None, event_location=None, zip_code=None, borough=None, description=None):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
             """INSERT INTO user_events
-               (event_name, start_date_time, end_date_time, max_capacity, event_location,
-                zip_code, borough, description, organizer_id)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (event_name, start_date_time, end_date_time, max_capacity, event_location,
-             zip_code, borough, description, organizer_id),
+               (event_id, event_name, start_date_time, end_date_time, max_capacity,
+                event_location, zip_code, borough, description, organizer_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (str(event_id), event_name, start_date_time, end_date_time, max_capacity,
+             event_location, zip_code, borough, description, organizer_id),
         )
-        return cursor.lastrowid                     # the new event's ID
+        return str(event_id)
+
 
 def update_event_name(event_id, new_name, user_id):
     with sqlite3.connect(DB_PATH) as conn:

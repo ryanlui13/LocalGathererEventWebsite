@@ -4,8 +4,11 @@ import os
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from data.event_database import get_event, get_user, add_rsvp, get_rsvp_status
+from data.event_database import get_event, get_user, add_rsvp, get_rsvp_status, get_all_events
+import pandas as pd
 from services.user_service.account import EventRegistration, EventRegistrationService, UserProfile
+from services.event_recommendations.eventRecommendation import RecommendationEngine
+
 app = FastAPI()
 
 # Address of the C# user service. Override with the USER_SERVICE_URL env var
@@ -104,7 +107,6 @@ async def update_profile_display(user_id: int, payload: dict):
     if response.content:
         return response.json()
     return {"message": "Profile updated!"}
-
 
 # Re-authentication: the service checks the password before creating the event.
 @app.post("/api/events/{user_id}")
@@ -262,3 +264,95 @@ async def get_messages(user_id: int, group_id: int, before: str | None = None, l
     response = await call_service(COMMUNITY_SERVICE_URL, "GET", f"/groups/{group_id}/messages", headers={"X-User-Id": str(user_id)}, params=params)
     check(response)
     return response.json()
+
+#recommendation engine paths
+#load 
+async def load_recommendation_profile(user_id: int):
+    response = await call_service(
+        USER_SERVICE_URL,
+        "GET",
+        f"/profiles/{user_id}"
+    )
+    check(response)
+
+    profile_data = response.json()
+
+    user_profile =  UserProfile(
+        user_id=profile_data["user_id"],
+        name=profile_data["name"],
+        email=profile_data["email"],
+        home_zip_code=profile_data["home_zip_code"],
+        desired_zip_codes=profile_data["desired_zip_codes"],
+        bio=profile_data["bio"],
+        events_viewed=profile_data.get("events_viewed", []),
+        events_saved=profile_data.get("events_saved", []),
+        events_attended=profile_data.get("events_attended", []),
+        events_dismissed=profile_data.get("events_dismissed", []),
+        events_rated=profile_data.get("events_rated", {}),
+        hobbies_rated=profile_data.get("hobbies_rated", {})
+    )
+
+    events = get_all_events()
+    events_df = pd.DataFrame(events)
+
+    return user_profile, events_df
+
+#get
+@app.get("/api/recommendations/{user_id}/profile")
+async def get_recommendation_profile(user_id: int):
+    user_profile, events_df = await load_recommendation_profile(user_id)
+
+    return {
+        "user_id": user_profile.user_id,
+        "name": user_profile.name,
+        "email": user_profile.email,
+        "home_zip_code": user_profile.home_zip_code,
+        "desired_zip_codes": user_profile.desired_zip_codes,
+        "bio": user_profile.bio,
+        "events_viewed": user_profile.events_viewed,
+        "events_saved": user_profile.events_saved,
+        "events_attended": user_profile.events_attended,
+        "events_dismissed": user_profile.events_dismissed,
+        "events_rated": user_profile.events_rated,
+        "hobbies_rated": user_profile.hobbies_rated
+    }
+
+@app.get("/api/users/{user_id}/recommendations/hobbies")
+async def get_hobby_recommendations(user_id: int):
+    user_profile, events_df = await load_recommendation_profile(user_id)
+
+    engine = RecommendationEngine(user_profile, events_df)
+    recommendations = engine.hobby_based()
+
+    return {
+        "user_id": user_id,
+        "recommendations": [
+            {
+                "score": float(-score),
+                "event_name": event_name,
+                "zip_code": zip_code,
+                "event_location": location
+            }
+            for score, event_name, zip_code, location in recommendations
+        ]
+    }
+
+@app.get("/api/users/{user_id}/recommendations/location")
+async def get_location_recommendations(user_id: int):
+    user_profile, events_df = await load_recommendation_profile(user_id)
+
+    engine = RecommendationEngine(user_profile, events_df)
+    recommendations = engine.zip_code_based()
+
+    return {
+        "user_id": user_id,
+        "recommendations": [
+            {
+                "score": float(-score),
+                "event_name": event_name,
+                "zip_code": zip_code,
+                "event_location": location
+            }
+            for score, event_name, zip_code, location in recommendations
+        ]
+    }

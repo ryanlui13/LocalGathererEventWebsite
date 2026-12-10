@@ -2,9 +2,13 @@ import os
 import pytest 
 import asyncio
 import sqlite3
-#import pytest 
+import pandas as pd 
 from pathlib import Path
-from data.seed_data import read_files, DATA_DIR, EVENTS_CSV, GROUPS_CSV
+from fastapi.testclient import TestClient
+from unittest.mock import AsyncMock, patch, Mock, call
+from gateway.programPath import app 
+
+from data.seed_data import read_files, DATA_DIR, GROUPS_CSV
 from services.user_service.account import (
     create_event,
     AttendeeDisplay,
@@ -24,17 +28,17 @@ from data.event_database import (
     update_event_description, 
     update_event_capacity, 
     delete_event,
-    DB_PATH
+    get_all_events
 )
+from services.user_service import account
+from services.event_recommendations.eventRecommendation import RecommendationEngine
 
 from .programPath import get_user_profile
 
-from unittest.mock import Mock, call
 #test database files load correctly
 def test_data_directory_exists():
     """Verify that the data directory and CSV files are present in the repository."""
     assert DATA_DIR.exists(), "Data directory does not exist!"
-    assert EVENTS_CSV.exists(), "nyc_permitted_events.csv is missing!"
     assert GROUPS_CSV.exists(), "dcla_cultural_orgs.csv is missing!"
 
 #clean data + check to see if it works
@@ -258,7 +262,7 @@ test_delete_event_not_found()
 #event registration tests (attendee) 
 def test_submit_rsvp_event_not_found(monkeypatch):
     monkeypatch.setattr(registration, "get_event", lambda event_id: None)
-    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+    rsvp = registration(1, 10, 25, "Alex")
 
     assert rsvp.submit_rsvp() == "event_not_found"
 
@@ -270,26 +274,34 @@ def test_submit_rsvp_user_not_found(monkeypatch):
     )
     monkeypatch.setattr(registration, "get_user", lambda user_id: None)
 
-    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+    rsvp = registration(1, 10, 25, "Alex")
 
     assert rsvp.submit_rsvp() == "user_not_found"
 
 def test_submit_rsvp_success(monkeypatch):
     monkeypatch.setattr(
-        registration,
+        account,
         "get_event",
         lambda event_id: {"open_registration": True}
     )
-    monkeypatch.setattr(registration, "get_user", lambda user_id: {"user_id": user_id})
-    monkeypatch.setattr(registration, "add_rsvp", lambda event_id, user_id: "pending")
+    monkeypatch.setattr(
+        account,
+        "get_user",
+        lambda user_id: {"user_id": user_id}
+    )
+    monkeypatch.setattr(
+        account,
+        "add_rsvp",
+        lambda event_id, user_id: "pending"
+    )
 
-    rsvp = registration.EventRegistration(1, 10, 25, "Alex")
+    rsvp = registration(1, 10, 25, "Alex")
 
     assert rsvp.submit_rsvp() == "pending"
 
 #event registration service (host)
 def make_service():
-    return registration.EventRegistrationService(
+    return registration_service(
         host_id=1,
         attendee_id=25,
         event_id=10,
@@ -341,18 +353,61 @@ def test_reject_rsvp_success(monkeypatch):
     result = service.approve_waiting_list(10, 1, 25, "rejected")
     assert result == "updated"
 
-with sqlite3.connect(DB_PATH) as conn:
-    users = conn.execute(
-        "SELECT user_id, name FROM users LIMIT 10"
-    ).fetchall()
+#recommendation tests
+client = TestClient(app)
+def test_get_recommendation_profile():
+    mock_profile = {
+        "user_id": 6,
+        "name": "Ryan",
+        "email": "ryan@gmail.com",
+        "home_zip_code": "11301",
+        "desired_zip_codes": ["11229", "11230"],
+        "bio": "Interested in film",
+        "events_viewed": [],
+        "events_saved": [],
+        "events_attended": [],
+        "events_dismissed": [],
+        "events_rated": {},
+        "hobbies_rated": {
+            "Film": 10,
+            "Sports": 9,
+            "Theater": 10
+        }
+    }
 
-    print("Users:", users)
+    mock_response = AsyncMock()
+    mock_response.json.return_value = mock_profile
 
-    tables = conn.execute(
-        """
-        SELECT name FROM sqlite_master
-        WHERE type = 'table'
-        """
-    ).fetchall()
+    with patch(
+        "gateway.programPath.call_service",
+        new_callable=AsyncMock,
+        return_value=mock_response
+    ), patch("gateway.programPath.check"):
 
-    print("Tables:", tables)
+        response = client.get("/api/recommendations/6/profile")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["user_id"] == 6
+    assert data["hobbies_rated"] == mock_profile["hobbies_rated"]
+    assert data["home_zip_code"] == "11301"
+    assert data["desired_zip_codes"] == ["11229", "11230"]
+print(test_get_recommendation_profile())
+
+events = get_all_events()
+events_df = pd.DataFrame(events)
+
+def test_no_rated_hobbies_returns_zero_scores():
+    # Arrange
+    user_profile = User
+    engine = RecommendationEngine(user_profile, events_df)
+
+    # Action
+    scores = engine.calculate_hobby_scores()
+
+    # Assert
+    assert scores == [0.0] * len(events_df)
+
+print(test_no_rated_hobbies_returns_zero_scores())
