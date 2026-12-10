@@ -56,7 +56,7 @@ These tests replace the database with a fake (`fake_db`) and replace the hobby s
 
 ## Tests
 
-- Test file: "test_eventRecommendation" https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/blob/7cc41ed46165dfb2af119454f964c199bfb43bd2/services/event_recommendations/test/test_eventRecommendation
+- Test file: "test_eventRecommendation.py" https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/blob/b3a07f0f786cce64f0af1ee40521318d2deeca05/services/event_recommendations/test/test_eventRecommendation.py
 - Test setup: "conftest.py" https://github.com/CSCI-40500-77100-Fall-2026/se-project-group-2/blob/7cc41ed46165dfb2af119454f964c199bfb43bd2/services/event_recommendations/test/conftest.py
 - "conftest.py" is used to replaces real database with fakes_db before the tests load, so the tests run without the rest of the project or a database.
 
