@@ -25,13 +25,12 @@ def make_events(descriptions, zips=None):
     n = len(descriptions)
     return pd.DataFrame({
         "event_id": list(range(1, n + 1)),
-        "Name": [f"Event {i}" for i in range(1, n + 1)],
+        "event_name": [f"Event {i}" for i in range(1, n + 1)],
+        "event_type": ["Misc"] * n,
         "description": descriptions,
-        "category": ["Misc"] * n,
         "zip_code": zips if zips is not None else ["11301"] * n,
-        "address": ["Somewhere"] * n,
+        "event_location": ["Somewhere"] * n,
     })
-
 
 @pytest.fixture
 def fake_db(monkeypatch):
