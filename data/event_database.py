@@ -612,4 +612,3 @@ def delete_event(event_id, user_id):
         conn.execute("DELETE FROM user_events WHERE event_id = ?", (event_id,))
         return "deleted"
 
- 

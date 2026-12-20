@@ -20,7 +20,7 @@ def make_user(hobbies, home="11301", desired=()):
     )
 
 
-def make_events(descriptions, zips=None):
+def make_events(descriptions, zips=None, capacity=None):
     """Build an events DataFrame with the columns the engine expects."""
     n = len(descriptions)
     return pd.DataFrame({
@@ -30,30 +30,21 @@ def make_events(descriptions, zips=None):
         "description": descriptions,
         "zip_code": zips if zips is not None else ["11301"] * n,
         "event_location": ["Somewhere"] * n,
+        "max_capacity": [capacity] * n,
     })
 
 @pytest.fixture
 def fake_db(monkeypatch):
     """
-    Simulates the event database.
-    By default every event exists, has no capacity limit, and has 0 RSVPs.
-    Tests change these dictionaries to set up a specific case.
+    Simulates the RSVP counts in the database.
+    By default every event has 0 approved RSVPs.
+    Capacity limits come from the events table (see make_events).
     """
-    db = {
-        "capacity": {},     # event_id -> max_capacity
-        "rsvps": {},        # event_id -> approved RSVP count
-        "missing": set(),   # event_ids that don't exist
-    }
-
-    def fake_get_event(event_id):
-        if event_id in db["missing"]:
-            return None
-        return {"max_capacity": db["capacity"].get(event_id)}
+    db = {"rsvps": {}}  # event_id -> approved RSVP count
 
     def fake_get_approved_rsvp_count(event_id):
         return db["rsvps"].get(event_id, 0)
 
-    monkeypatch.setattr(engine_mod, "get_event", fake_get_event)
     monkeypatch.setattr(engine_mod, "get_approved_rsvp_count", fake_get_approved_rsvp_count)
     return db
 
@@ -209,9 +200,8 @@ def test_desired_zip_score_is_unchanged(fake_db, monkeypatch):
 
 def test_event_at_capacity_excluded(fake_db, monkeypatch):
     # Arrange
-    fake_db["capacity"][1] = 10
     fake_db["rsvps"][1] = 10
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], capacity=10))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()
@@ -221,9 +211,8 @@ def test_event_at_capacity_excluded(fake_db, monkeypatch):
 
 def test_event_below_capacity_included(fake_db, monkeypatch):
     # Arrange
-    fake_db["capacity"][1] = 10
     fake_db["rsvps"][1] = 9
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], capacity=10))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()
@@ -233,8 +222,7 @@ def test_event_below_capacity_included(fake_db, monkeypatch):
 
 def test_zero_capacity_event_excluded(fake_db, monkeypatch):
     # Arrange
-    fake_db["capacity"][1] = 0
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], capacity=0))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()
@@ -244,9 +232,8 @@ def test_zero_capacity_event_excluded(fake_db, monkeypatch):
 
 def test_no_capacity_limit_included(fake_db, monkeypatch):
     # Arrange
-    fake_db["capacity"][1] = None
     fake_db["rsvps"][1] = 500
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], capacity=None))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()
@@ -254,10 +241,9 @@ def test_no_capacity_limit_included(fake_db, monkeypatch):
     assert len(results) == 1
 
 
-def test_missing_event_excluded(fake_db, monkeypatch):
+def test_event_without_zip_excluded(fake_db, monkeypatch):
     # Arrange
-    fake_db["missing"].add(1)
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], zips=[None]))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()
@@ -287,9 +273,8 @@ def test_returns_at_most_ten(fake_db, monkeypatch):
 
 def test_over_capacity_event_excluded(fake_db, monkeypatch):
     # Arrange
-    fake_db["capacity"][1] = 10
     fake_db["rsvps"][1] = 11
-    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"]))
+    engine = RecommendationEngine(make_user({"Sports": 5}), make_events(["x"], capacity=10))
     isolate_scores(monkeypatch, engine, [0.5])
     # Act
     results = engine.zip_code_based()

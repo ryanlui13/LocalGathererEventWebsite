@@ -93,35 +93,36 @@ class RecommendationEngine():
         event_scores = self.calculate_hobby_scores()
         event_zip_heap = []
 
-        # Convert ZIP codes before looping through events
-        home_zip = str(self.user_profile.home_zip_code)
-        desired_zips = [str(zip_code) for zip_code in self.user_profile.desired_zip_codes]
+        home_zip = str(self.user_profile.home_zip_code).strip()
+        desired_zips = [
+            str(zip_code).strip()
+            for zip_code in self.user_profile.desired_zip_codes
+        ]
 
-
-        # Loop through events
         for i in range(len(self.events_df)):
-            event_id = self.events_df.iloc[i]["event_id"]
-            event = get_event(event_id)
+            event_row = self.events_df.iloc[i]
+            event_id = event_row["event_id"]
 
-            if event is None:
-                continue
+            # Check capacity using the existing DataFrame
+            capacity_limit = event_row["max_capacity"]
 
-            capacity_limit = event["max_capacity"]
-            current_capacity = get_approved_rsvp_count(event_id)
+            if pd.notna(capacity_limit):
+                current_capacity = get_approved_rsvp_count(event_id)
 
-            if capacity_limit is not None and current_capacity >= capacity_limit:
-                continue
+                if current_capacity >= capacity_limit:
+                    continue
 
-            event_name = self.events_df.iloc[i]["event_name"]
-            zip_value = self.events_df.iloc[i]["zip_code"]
-            location = self.events_df.iloc[i]["event_location"]
+            event_name = event_row["event_name"]
+            zip_value = event_row["zip_code"]
+            location = event_row["event_location"]
 
             # Skip events without a ZIP code
             if pd.isna(zip_value):
                 continue
 
-            zip_code = str(zip_value)
+            zip_code = str(zip_value).strip()
 
+            # Preserve existing ZIP weighting
             if zip_code == home_zip:
                 multiplier = 2
             elif zip_code in desired_zips:
@@ -136,7 +137,6 @@ class RecommendationEngine():
                 (-score, event_name, zip_code, location)
             )
 
-        # Get the top 10 events AFTER evaluating all events
         zip_code_events = []
 
         for _ in range(10):
@@ -147,51 +147,48 @@ class RecommendationEngine():
 
         return zip_code_events
 
-    #hobby based (use ranking from user profile
     def hobby_based(self):
-        # Calculate hobby similarity scores for every event
         event_scores = self.calculate_hobby_scores()
-
-        # Store eligible events in a heap
         hobbies_heap = []
-
-        # Loop through events
+    
         for i in range(len(self.events_df)):
-            event_id = self.events_df.iloc[i]["event_id"]
-            event = get_event(event_id)
+            event_row = self.events_df.iloc[i]
+            event_id = event_row["event_id"]
+    
+            # Check capacity using the existing DataFrame
+            capacity_limit = event_row["max_capacity"]
 
-            if event is None:
+            if pd.notna(capacity_limit):
+                current_capacity = get_approved_rsvp_count(event_id)
+
+                if current_capacity >= capacity_limit:
+                    continue
+    
+            event_name = event_row["event_name"]
+            zip_value = event_row["zip_code"]
+            location = event_row["event_location"]
+    
+                # Skip events without a ZIP code
+            if pd.isna(zip_value):
                 continue
+    
+            zip_code = str(zip_value).strip()
 
-            # Check event capacity
-            capacity_limit = event["max_capacity"]
-            current_capacity = get_approved_rsvp_count(event_id)
-
-            if capacity_limit is not None and current_capacity >= capacity_limit:
-                continue
-
-            # Retrieve event information
-            event_name = self.events_df.iloc[i]["event_name"]
-            zip_code = self.events_df.iloc[i]["zip_code"]
-            location = self.events_df.iloc[i]["event_location"]
-
-            # Get hobby similarity score
             score = event_scores[i]
 
             heapq.heappush(
                 hobbies_heap,
                 (-score, event_name, zip_code, location)
             )
-
-        # Get the top 10 events
+    
         hobbies_events = []
 
         for _ in range(10):
             if not hobbies_heap:
                 break
-
+    
             hobbies_events.append(heapq.heappop(hobbies_heap))
-
+    
         return hobbies_events
 
 #test
@@ -252,12 +249,6 @@ test_events = pd.DataFrame({
 #engine = RecommendationEngine(user, test_events)
 #hobby_recommendations = engine.hobby_based()
 #zip_recommendations = engine.zip_code_based()
-
-
-
-
-
-
 
 #print("TF-IDF scores:", recommendations.calculate_hobby_scores())
 #print("Home ZIP:", user.home_zip_code, type(user.home_zip_code))

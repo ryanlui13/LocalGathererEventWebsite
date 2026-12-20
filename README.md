@@ -84,6 +84,10 @@ See [docs/security-privacy.md](docs/security-privacy.md).
 
 See [docs/defensive-programming.md](docs/defensive-programming.md).
 
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md).
+
 ## Working Agreement
 
 This repository is the single home for the group's work, and its **commit
