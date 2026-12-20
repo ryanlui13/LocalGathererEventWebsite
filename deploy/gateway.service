@@ -1,0 +1,15 @@
+[Unit]
+Description=LocalGather gateway (FastAPI)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+# Run from the repository root: the gateway imports the data and services packages.
+WorkingDirectory=/home/ubuntu/localgather
+ExecStart=/home/ubuntu/localgather/.venv/bin/uvicorn gateway.programPath:app --host 172.17.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

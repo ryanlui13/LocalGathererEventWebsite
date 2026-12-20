@@ -1,0 +1,57 @@
+# Runs the database, the two C# services and the frontend.
+# The FastAPI gateway is not in here: it runs on the host as the gateway systemd
+# service (see deploy/gateway.service) and nginx in the frontend container forwards
+# /api to it.
+#
+# Needs a .env file next to this one (never committed) containing:
+#   POSTGRES_PASSWORD=<choose one>
+name: localgather
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: users
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  userservice:
+    build: ./services/user_service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5109:8080"
+    environment:
+      ConnectionStrings__Db: "Host=db;Port=5432;Database=users;Username=postgres;Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  communityservice:
+    build: ./services/community_service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5067:8080"
+    environment:
+      ConnectionStrings__CommunityDb: "Host=db;Port=5432;Database=community;Username=postgres;Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    # Lets nginx reach the gateway, which listens on the host's Docker bridge address.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  pgdata:
