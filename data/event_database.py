@@ -129,6 +129,11 @@ def reset_database():
 
     print("Old tables deleted.")
 
+with sqlite3.connect(DB_PATH) as conn:
+    cursor = conn.execute("PRAGMA table_info(user_events)")
+    for column in cursor.fetchall():
+        print(column)
+
 if __name__ == "__main__":
     reset_database()
     create_tables()
@@ -612,4 +617,3 @@ def delete_event(event_id, user_id):
         conn.execute("DELETE FROM user_events WHERE event_id = ?", (event_id,))
         return "deleted"
 
- 

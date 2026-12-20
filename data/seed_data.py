@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional
 import pandas as pd
 import geopandas as gpd
+import sqlite3
 import requests
 from sqlalchemy import create_engine, String, Integer, DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -13,7 +14,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 #testing recs
 from services.event_recommendations.eventRecommendation import RecommendationEngine
 from services.user_service.account import UserProfile
-from data.event_database import insert_parks_events
+from data.event_database import insert_parks_events, DB_PATH, get_all_events
 
 # 1. SETUP PATHS
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -61,14 +62,22 @@ class Base(DeclarativeBase):
 class EventPermitted(Base):
     __tablename__ = "events_permitted"
 
-    event_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    event_id: Mapped[str] = mapped_column(String, primary_key=True)
     event_name: Mapped[str] = mapped_column(String, nullable=False)
     start_date_time: Mapped[str] = mapped_column(String, nullable=True)
     end_date_time: Mapped[str] = mapped_column(String, nullable=True)
     event_type: Mapped[str] = mapped_column(String, nullable=True)
-    event_borough: Mapped[str] = mapped_column(String, nullable=True)
+
     event_location: Mapped[str] = mapped_column(String, nullable=True)
-    zip_code: Mapped[str] = mapped_column(String, nullable=True)
+    park_name: Mapped[str] = mapped_column(String, nullable=True)
+    coordinates: Mapped[str] = mapped_column(String, nullable=True)
+
+    description: Mapped[str] = mapped_column(String, nullable=True)
+    registration_url: Mapped[str] = mapped_column(String, nullable=True)
+    event_url: Mapped[str] = mapped_column(String, nullable=True)
+
+    instructor: Mapped[str] = mapped_column(String, nullable=True)
+    contact_phone: Mapped[str] = mapped_column(String, nullable=True)
 
 class CulturalOrg(Base):
     __tablename__ = "cultural_orgs"
@@ -88,33 +97,40 @@ import time
 MAX_ATTEMPTS = 5
 RETRY_DELAY = 2
 
-
 def fetch_park_events():
     for attempt in range(MAX_ATTEMPTS):
         try:
             response = requests.get(
                 PARKS_EVENTS_URL,
-                params={"$limit": 100},
+                params={"$limit": 1000},
                 timeout=60
             )
 
-            print("API status code:", response.status_code)
-            print("API response:", response.text[:500])
-
             response.raise_for_status()
 
-            return pd.DataFrame(response.json())
+            events_df = pd.DataFrame(response.json())
 
-        except requests.exceptions.HTTPError as e:
-            if response.status_code != 503:
-                raise
+            if events_df.empty:
+                raise RuntimeError("NYC Parks API returned no events.")
 
-            print(
-                f"API unavailable. Attempt {attempt + 1}/{MAX_ATTEMPTS}"
+            # Standardize column names
+            events_df.columns = (
+                events_df.columns.str.strip()
+                .str.lower()
+                .str.replace(" ", "_")
+                .str.replace("/", "_")
             )
 
+            print("Successfully retrieved NYC Parks events.")
+            print("Total events:", len(events_df))
+
+            return events_df
+
         except requests.exceptions.RequestException as e:
-            print(f"Request failed: {e}")
+            print(
+                f"API request failed. "
+                f"Attempt {attempt + 1}/{MAX_ATTEMPTS}: {e}"
+            )
 
         if attempt < MAX_ATTEMPTS - 1:
             delay = RETRY_DELAY * (2 ** attempt)
@@ -124,14 +140,6 @@ def fetch_park_events():
     raise RuntimeError(
         f"NYC Parks API unavailable after {MAX_ATTEMPTS} attempts."
     )
-
-
-#old
-#def fetch_park_events():
-#    response = requests.get(PARKS_EVENTS_URL, params={"$limit": 10},timeout=60)
-#    response.raise_for_status()
-
-#    return pd.DataFrame(response.json())
 
 def download_zip_boundaries():
     response = requests.get(
@@ -227,19 +235,51 @@ def clean_parks_events(events_df, start_date):
         events_df["registration_url"] != ""
     ].copy()
 
-    print("After registration filter:", len(events_df))
+    # 1. Ensure optional API fields exist
+    optional_columns = [
+        "guid",
+        "title",
+        "description",
+        "categories",
+        "registration_url",
+        "registration_description",
+        "parkids",
+        "parknames",
+        "starttime",
+        "endtime",
+        "contact_phone",
+        "location",
+        "coordinates",
+        "link",
+    ]
 
-    # 2. Replace missing contact phone numbers
-    events_df["contact_phone"] = (
-        events_df["contact_phone"]
-        .fillna("Private or Undisclosed")
-        .replace("", "Private or Undisclosed")
-    )
+    for column in optional_columns:
+        if column not in events_df.columns:
+            events_df[column] = None
+
+    # 2. Remove events without an ID or title
+    events_df["guid"] = events_df["guid"].fillna("").astype(str).str.strip()
+    events_df["title"] = events_df["title"].fillna("").astype(str).str.strip()
+
+    events_df = events_df[
+        (events_df["guid"] != "") &
+        (events_df["title"] != "")
+    ].copy()
+
+    print("After ID/title filter:", len(events_df))
 
     # 3. Clean text fields
     text_columns = [
-        "title", "description", "registration_description",
-        "parknames", "location", "categories"
+        "title",
+        "description",
+        "registration_url",
+        "registration_description",
+        "parknames",
+        "location",
+        "categories",
+        "contact_phone",
+        "parkids",
+        "link",
     ]
 
     for column in text_columns:
@@ -247,69 +287,59 @@ def clean_parks_events(events_df, start_date):
             events_df[column].fillna("").astype(str).str.strip()
         )
 
-    # 4. Parse dates
-    events_df["parsed_start_date"] = pd.to_datetime(
-        events_df["starttime"], errors="coerce"
-    )
-    events_df["parsed_end_date"] = pd.to_datetime(
-        events_df["endtime"], errors="coerce"
+    # 4. Replace missing contact phone numbers
+    events_df["contact_phone"] = events_df["contact_phone"].replace(
+        "", "Private or Undisclosed"
     )
 
-    # 5. Filter upcoming events
-    current_time = pd.Timestamp.now()
-    cutoff_date = max(current_time, pd.to_datetime(start_date))
+    # 5. Parse event dates
+    events_df["parsed_start_date"] = pd.to_datetime(
+        events_df["starttime"], errors="coerce", utc=True
+    )
+
+    events_df["parsed_end_date"] = pd.to_datetime(
+        events_df["endtime"], errors="coerce", utc=True
+    )
+
+    # 6. Filter upcoming events
+    current_time = pd.Timestamp.now(tz="UTC")
+    cutoff_date = max(
+        current_time,
+        pd.to_datetime(start_date, utc=True)
+    )
 
     events_df = events_df[
-        events_df["parsed_start_date"] >= cutoff_date
+        events_df["parsed_start_date"].notna() &
+        (events_df["parsed_start_date"] >= cutoff_date)
     ].copy()
 
     print("After upcoming events filter:", len(events_df))
-    print("Current time:", current_time)
-    print("Cutoff date:", cutoff_date)
 
-    # After filtering events without registration URLs
-    print("After registration URL filter:", len(events_df))
-
-    # After filtering events by upcoming start date
-    print("After upcoming events filter:", len(events_df))
-
-    # At the very end, before returning
-    print("Final cleaned events:", len(events_df))
-
-    print("After date filter:", len(events_df))
-    print("Current time:", current_time)
-    print("Cutoff date:", cutoff_date)
-    print(events_df[["starttime", "parsed_start_date"]].head())
-
-    # 6. Sort events by start date, earliest first
+    # 7. Sort events by start date
     events_df = events_df.sort_values(
         by="parsed_start_date",
         ascending=True
     )
 
-    # 7. Convert dates to the backend's string format
+    # 8. Format dates for the backend
     events_df["starttime"] = (
         events_df["parsed_start_date"].dt.strftime("%Y-%m-%d %H:%M:%S")
     )
+
     events_df["endtime"] = (
         events_df["parsed_end_date"].dt.strftime("%Y-%m-%d %H:%M:%S")
     )
-    
-    #6. add zip code data to df
+
+    # 9. Match events to ZIP codes using coordinates
     print("Events remaining before ZIP matching:", len(events_df))
-    print("Coordinate values remaining:")
-    print(events_df["coordinates"].head(10).to_list())
 
     zip_code_boundaries = load_zip_boundaries()
-    events_df = add_event_zip_codes(events_df, zip_code_boundaries)
-    
-    # 7. Sort events by start date, earliest first
-    events_df = events_df.sort_values(
-        by="parsed_start_date",
-        ascending=True
+    events_df = add_event_zip_codes(
+        events_df,
+        zip_code_boundaries
     )
 
-    # 8. Rename fields
+    # 10. Rename API fields to backend field names
     events_df = events_df.rename(columns={
         "guid": "event_id",
         "title": "event_name",
@@ -320,7 +350,12 @@ def clean_parks_events(events_df, start_date):
         "endtime": "end_date_time",
     })
 
-    # 9. Keep relevant fields; exclude instructor and image
+    # 11. Add fields not supplied by the API
+    events_df["max_capacity"] = None
+    events_df["organizer_id"] = None
+    events_df["open_registration"] = None
+
+    # 12. Keep the columns expected by the backend
     columns_to_keep = [
         "event_id",
         "event_name",
@@ -341,13 +376,12 @@ def clean_parks_events(events_df, start_date):
         "organizer_id",
     ]
 
-    # NYC Parks does not provide capacity or organizer IDs
-    events_df["max_capacity"] = None
-    events_df["organizer_id"] = None
+    # Ensure ZIP column exists if no match was found
+    if "zip_code" not in events_df.columns:
+        events_df["zip_code"] = None
 
-    # Registration status is unknown; a URL does not prove registration is open
-    events_df["open_registration"] = True
-    print(events_df.columns.tolist())
+    print("Final cleaned events:", len(events_df))
+    print("Output columns:", columns_to_keep)
 
     return events_df[columns_to_keep].copy()
 
@@ -383,6 +417,13 @@ def clean_orgs_data(orgs_df: pd.DataFrame) -> pd.DataFrame:
 
 if __name__ == "__main__":
     raw_events = fetch_park_events()
+
+    print("\nAPI columns:")
+    print(raw_events.columns.tolist())
+
+    #print("\nFirst 3 raw events:")
+    #print(raw_events.head(3))
+
     print("Total events:", len(raw_events))
     print("Missing GUIDs:", raw_events["guid"].isna().sum())
     print("Duplicate GUIDs:", raw_events["guid"].duplicated().sum())
@@ -394,30 +435,43 @@ if __name__ == "__main__":
     #print(raw_events["coordinates"].isna().sum())
     #print(raw_events["coordinates"].dtype)
 
-    start_date = "2026-12-08"
+    start_date = pd.Timestamp.now(tz="UTC")
     print("Raw events fetched:", len(raw_events))
     clean_events = clean_parks_events(raw_events, start_date)
     print(clean_events.columns.tolist())
     print(clean_events[["event_name", "event_type"]].head())
     
-    #insert_parks_events(clean_events)
+    insert_parks_events(clean_events)
+    with sqlite3.connect(DB_PATH) as conn:
+        cursor = conn.execute("SELECT COUNT(*) FROM user_events")
+        print("Events stored in database:", cursor.fetchone()[0])
+
+        cursor = conn.execute("""
+            SELECT event_id, event_name, start_date_time, zip_code
+            FROM user_events
+            LIMIT 5
+        """)
+
+        for row in cursor.fetchall():
+            print(row)
+
     print("Clean events ready for insertion:", len(clean_events))
     
     # TEST HOBBY-BASED RECOMMENDATIONS
     # Test recommendation engine using Ryan's existing profile
     test_user = UserProfile(
-        1,
-        "Ryan",
-        "ryan@gmail.com",
-        11301,
-        [11229, 11230, 10010, 11368, 11367, 10301],
-        "karaoke and film",
-        [""],
-        [],
-        [],
-        [],
-        {},
-        {
+        user_id = 1,
+        name = "Ryan",
+        email = "ryan@gmail.com",
+        home_zip_code= "11301",
+        desired_zip_codes= ["11229", "11230", "10010", "11368", "11367", "10301"],
+        bio = "karaoke and film",
+        events_viewed= [],
+        events_saved= [],
+        events_attended= [],
+        events_dismissed= [],
+        events_rated= {},
+        hobbies_rated= {
             "Film": 10,
             "Sports": 9,
             "Theater": 10,
@@ -427,19 +481,23 @@ if __name__ == "__main__":
     )
 
     print("\nColumns passed to recommendation engine:")
-    print(raw_events.columns.tolist())
+    print(clean_events.columns.tolist())
 
     print("\nDoes event_type exist?")
-    print("event_type" in raw_events.columns)
+    print("event_type" in clean_events.columns)
 
     print("\nDoes description exist?")
     #print("description" in raw_events.columns)
 
     print("\nCleaned event dataset")
     print(clean_events.columns.tolist())
+
     
     # Initialize recommendation engine with profile and cleaned events
-    recommendation_engine = RecommendationEngine(test_user, clean_events)
+    stored_events = pd.DataFrame(get_all_events())
+
+    recommendation_engine = RecommendationEngine(test_user, stored_events)
+    
     print("\nEvents passed to engine:", len(recommendation_engine.events_df))
     
     #test sample text is completed
@@ -460,6 +518,17 @@ if __name__ == "__main__":
 
     print("\nNumber of hobby scores:",
         len(recommendation_engine.calculate_hobby_scores()))
+
+    print(
+    clean_events[
+        clean_events["event_name"].isin([
+            "NYRR Open Run: Cunningham Park",
+            "Bodyweight Circuit Training"
+        ])
+    ][
+        ["event_id", "event_name", "start_date_time", "zip_code"]
+    ].to_string(index=False)
+)
     # Test both recommendation methods
     zip_recommendations = recommendation_engine.zip_code_based()
     hobby_recommendations = recommendation_engine.hobby_based()
@@ -468,9 +537,9 @@ if __name__ == "__main__":
     for recommendation in zip_recommendations:
         print(recommendation)
 
-    #print("\nHobby-based recommendations:")
-    #for recommendation in hobby_recommendations:
-    #    print(recommendation)
+    print("\nHobby-based recommendations:")
+    for recommendation in hobby_recommendations:
+        print(recommendation)
 
     #print("checking for duplicates: ", clean_events["event_id"].duplicated().sum())
     #print("inspecting for duplicated event:", 
