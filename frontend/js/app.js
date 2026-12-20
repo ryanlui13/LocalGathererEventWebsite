@@ -1,4 +1,4 @@
-const API_BASE = `http://${window.location.hostname}:8000/api`;
+const API_BASE = "/api";
 let accountHobbyRatings = {};
 
 // The logged-in user's id, saved in the browser after login.
