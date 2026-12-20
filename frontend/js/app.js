@@ -233,48 +233,102 @@ async function loadAccountProfile() {
         const profile = await response.json();
 
         // Update displayed profile information.
-        document.getElementById("view-name").textContent = profile.name;
-        document.getElementById("view-email").textContent = profile.email;
-        document.getElementById("view-zip").textContent = profile.home_zip_code;
+        document.getElementById("view-name").textContent = profile.name || "";
+        document.getElementById("view-email").textContent = profile.email || "";
+        document.getElementById("view-zip").textContent = profile.home_zip_code || "";
         document.getElementById("view-bio").textContent = profile.bio || "";
 
-        // Populate edit form with actual profile information.
-        document.getElementById("edit-name").value = profile.name;
-        document.getElementById("edit-email").value = profile.email;
-        document.getElementById("edit-zip").value = profile.home_zip_code;
+        // Populate edit form.
+        document.getElementById("edit-name").value = profile.name || "";
+        document.getElementById("edit-email").value = profile.email || "";
+        document.getElementById("edit-zip").value = profile.home_zip_code || "";
         document.getElementById("edit-bio").value = profile.bio || "";
 
-        // Load ZIP code inputs
+        // Populate ZIP code inputs.
         document.getElementById("home-zip-input").value =
             profile.home_zip_code || "";
 
         document.getElementById("desired-zips-input").value =
             (profile.desired_zip_codes || []).join(", ");
 
-        // Load existing hobby ratings
+        // Keep the two home ZIP inputs synchronized.
         accountHobbyRatings = profile.hobbies_rated || {};
 
         displayHobbyRatings();
 
+        // Populate event activity.
+        displayEventList("events-viewed", profile.events_viewed);
+        displayEventList("events-saved", profile.events_saved);
+        displayEventList("events-attended", profile.events_attended);
+        displayEventList("events-dismissed", profile.events_dismissed);
+
+        // Populate ratings.
+        displayRatings("events-rated", profile.events_rated);
+        displayRatings("hobbies-rated", profile.hobbies_rated);
+
     } catch (error) {
         console.error("Profile loading error:", error);
+        profileView.textContent = "Unable to load your profile. Please try again.";
     }
 }
 
 
 function displayHobbyRatings() {
     const list = document.getElementById("hobby-ratings-list");
+
+    if (!list) return;
+
     list.innerHTML = "";
 
     Object.entries(accountHobbyRatings).forEach(([hobby, rating]) => {
         const item = document.createElement("li");
-        item.textContent = `${hobby}: ${rating}/5`;
+
+        const hobbyText = document.createElement("span");
+        hobbyText.textContent = `${hobby}: ${rating}/5 `;
+
+        // Edit rating button
+        const editButton = document.createElement("button");
+        editButton.textContent = "Edit Rating";
+        editButton.type = "button";
+        editButton.onclick = () => changeHobbyRating(hobby);
+
+        // Remove hobby button
+        const removeButton = document.createElement("button");
+        removeButton.textContent = "Remove";
+        removeButton.type = "button";
+        removeButton.onclick = () => removeHobbyRating(hobby);
+
+        item.appendChild(hobbyText);
+        item.appendChild(editButton);
+        item.appendChild(removeButton);
+
         list.appendChild(item);
     });
 
     if (Object.keys(accountHobbyRatings).length === 0) {
         list.textContent = "No hobby ratings yet.";
     }
+}
+
+function changeHobbyRating(hobby) {
+    const newRating = prompt(
+        `Enter a new rating for ${hobby} (1-5):`,
+        accountHobbyRatings[hobby]
+    );
+
+    // Cancel was pressed.
+    if (newRating === null) return;
+
+    const rating = Number(newRating);
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        alert("Please enter a whole number between 1 and 5.");
+        return;
+    }
+
+    accountHobbyRatings[hobby] = rating;
+
+    displayHobbyRatings();
 }
 
 function addHobbyRating() {
@@ -297,6 +351,19 @@ function addHobbyRating() {
 
     document.getElementById("hobby-name-input").value = "";
 }
+
+function removeHobbyRating(hobby) {
+    const confirmRemove = confirm(
+        `Are you sure you want to remove ${hobby}?`
+    );
+
+    if (!confirmRemove) return;
+
+    delete accountHobbyRatings[hobby];
+
+    displayHobbyRatings();
+}
+
 // ---- ZIP Code Recommendations ----------------------------
 
 async function loadLocationRecommendations() {
@@ -367,17 +434,12 @@ async function loadLocationRecommendations() {
     }
 }
 
-
-// Display ZIP codes
-document.getElementById("account-home-zip").textContent =
-    profile.home_zip_code;
-
-document.getElementById("account-desired-zips").textContent =
-    profile.desired_zip_codes.join(", ") || "None";
-
 // Helper to display event ID lists
 function displayEventList(elementId, events) {
     const list = document.getElementById(elementId);
+
+    if (!list) return;
+
     list.innerHTML = "";
 
     if (!events || events.length === 0) {
@@ -401,6 +463,9 @@ displayEventList("events-dismissed", profile.events_dismissed);
 // Display event ratings
 function displayRatings(elementId, ratings) {
     const list = document.getElementById(elementId);
+
+    if (!list) return;
+
     list.innerHTML = "";
 
     const entries = Object.entries(ratings || {});

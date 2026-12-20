@@ -48,7 +48,9 @@
                     <label for="edit-bio">Bio</label>
                     <textarea id="edit-bio">Hiking enthusiast and weekend watercolor painter.</textarea>
                 </div>
-                <button type="submit" onclick="saveProfile(); return false;">Save Changes</button>
+                <button type="submit" onclick="saveProfile(); return false;">
+                    Save Changes
+                </button>
                 <button type="button" onclick="toggleProfileEdit()">Cancel</button>
             </form>
         </section>
@@ -266,6 +268,19 @@
                 form.style.display = editing ? "block" : "none";
             }
 
+            function syncZipInputs() {
+                const profileZip = document.getElementById("edit-zip");
+                const homeZip = document.getElementById("home-zip-input");
+
+                profileZip.addEventListener("input", () => {
+                    homeZip.value = profileZip.value;
+                });
+
+                homeZip.addEventListener("input", () => {
+                    profileZip.value = homeZip.value;
+                });
+            }
+            
             async function saveProfile() {
                 const userId = getUserId();
 
@@ -274,11 +289,10 @@
                     return;
                 }
 
-                const homeZip = document.getElementById("home-zip-input")
-                    .value.trim();
+                const homeZip = document.getElementById("edit-zip").value.trim();
 
-                const desiredZips = document.getElementById("desired-zips-input")
-                    .value.split(",")
+                const desiredZips = document.getElementById("desired-zips-input").value
+                    .split(",")
                     .map(zip => zip.trim())
                     .filter(zip => zip !== "");
 
@@ -306,32 +320,19 @@
                         throw new Error("Failed to save profile.");
                     }
 
-                    console.log("Profile elements:", {
-                        name: document.getElementById("view-name"),
-                        zip: document.getElementById("view-zip"),
-                        bio: document.getElementById("view-bio"),
-                        homeZip: document.getElementById("account-home-zip"),
-                        desiredZips: document.getElementById("account-desired-zips")
-                    });
-
                     // Update displayed profile
-                    // Update displayed profile safely
-                    function updateText(id, value) {
-                        const element = document.getElementById(id);
+                    document.getElementById("view-name").textContent = payload.Name;
+                    document.getElementById("view-zip").textContent = homeZip;
+                    document.getElementById("view-bio").textContent = payload.Bio;
 
-                        if (element) {
-                            element.textContent = value;
-                        }
-                    }
+                    // Keep both home ZIP inputs synchronized
+                    document.getElementById("edit-zip").value = homeZip;
+                    document.getElementById("home-zip-input").value = homeZip;
 
-                    updateText("view-name", payload.Name);
-                    updateText("view-zip", homeZip);
-                    updateText("view-bio", payload.Bio);
-                    updateText("account-home-zip", homeZip);
-                    updateText("account-desired-zips", desiredZips.join(", ") || "None");
-
+                    // Refresh hobby ratings
                     displayHobbyRatings();
 
+                    // Close profile editing form
                     toggleProfileEdit();
 
                     alert("Profile updated successfully!");
@@ -341,6 +342,7 @@
                     alert("Could not save your profile. Please try again.");
                 }
             }
+
 
             function cancelReservation(button) {
                 const row = button.closest("tr");
@@ -382,6 +384,8 @@
             function declineFriend(button) {
                 button.closest(".friend-card").remove();
             }
+
+            syncZipInputs();
         </script>
     </body>
 </html>
