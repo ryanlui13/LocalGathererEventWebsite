@@ -283,7 +283,7 @@ def test_returns_at_most_ten(fake_db, monkeypatch):
     # Act
     results = engine.zip_code_based()
     # Assert
-    assert len(results) == 11
+    assert len(results) == 10
 
 def test_over_capacity_event_excluded(fake_db, monkeypatch):
     # Arrange
