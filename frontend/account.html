@@ -4,19 +4,31 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>My Account - LocalGather</title>
+        <link rel="stylesheet" href="css/index.css">
         <link rel="stylesheet" href="css/account.css">
         <script src="js/inputValidation.js" defer></script>
         <script src="js/app.js" defer></script>
     </head>
 
     <body>
-        <h1>LocalGather</h1>
-        <div class="auth-bar">
-            <a href="login.html" class="btn login-link">Log In</a>
-            <span id="login-status" class="login-status">You are not logged in.</span>
-            <button type="button" class="logout-button" style="display: none;">Log Out</button>
-        </div>
-        <a href="index.html" class="btn">Back to Home</a>
+        <header class="site-header">
+            <div class="wordmark">
+                <span class="logo-mark" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </span>
+                <h1>LocalGather</h1>
+            </div>
+
+            <div class="auth-bar">
+                <a href="login.html" class="btn login-link">Log In</a>
+                <span id="login-status" class="login-status">You are not logged in.</span>
+                <button type="button" class="logout-button" style="display: none;">Log Out</button>
+            </div>
+        </header>
+
+        <nav class="nav-bar">
+            <a href="index.html" class="btn">Back to Home</a>
+        </nav>
 
         <!-- Profile -->
         <section id="profile">
@@ -48,7 +60,7 @@
                     <label for="edit-bio">Bio</label>
                     <textarea id="edit-bio">Hiking enthusiast and weekend watercolor painter.</textarea>
                 </div>
-                <button type="submit" onclick="saveProfile(); return false;">Save Changes</button>
+                <button type="submit" class="btn-primary" onclick="saveProfile(); return false;">Save Changes</button>
                 <button type="button" onclick="toggleProfileEdit()">Cancel</button>
             </form>
         </section>
