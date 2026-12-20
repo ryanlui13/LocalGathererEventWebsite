@@ -92,6 +92,10 @@
             <ul id="hobby-ratings-list"></ul>
         </section>
 
+        <button type="button" onclick="saveProfile()">
+            Save Account Changes
+        </button>
+
         <!-- Event Activity -->
         <section id="event-activity">
             <h2>My Event Activity</h2>
@@ -302,14 +306,29 @@
                         throw new Error("Failed to save profile.");
                     }
 
-                    // Update displayed profile
-                    document.getElementById("view-name").textContent = payload.Name;
-                    document.getElementById("view-zip").textContent = homeZip;
-                    document.getElementById("view-bio").textContent = payload.Bio;
+                    console.log("Profile elements:", {
+                        name: document.getElementById("view-name"),
+                        zip: document.getElementById("view-zip"),
+                        bio: document.getElementById("view-bio"),
+                        homeZip: document.getElementById("account-home-zip"),
+                        desiredZips: document.getElementById("account-desired-zips")
+                    });
 
-                    document.getElementById("account-home-zip").textContent = homeZip;
-                    document.getElementById("account-desired-zips").textContent =
-                        desiredZips.join(", ") || "None";
+                    // Update displayed profile
+                    // Update displayed profile safely
+                    function updateText(id, value) {
+                        const element = document.getElementById(id);
+
+                        if (element) {
+                            element.textContent = value;
+                        }
+                    }
+
+                    updateText("view-name", payload.Name);
+                    updateText("view-zip", homeZip);
+                    updateText("view-bio", payload.Bio);
+                    updateText("account-home-zip", homeZip);
+                    updateText("account-desired-zips", desiredZips.join(", ") || "None");
 
                     displayHobbyRatings();
 
