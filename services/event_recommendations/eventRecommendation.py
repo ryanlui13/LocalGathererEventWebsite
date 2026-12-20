@@ -88,21 +88,8 @@ class RecommendationEngine():
 
         return event_scores 
 
-    # zip code based
-    
     # ZIP code based
     def zip_code_based(self):
-        #print("User hobbies:", self.user_profile.hobbies_rated)
-        #print("TF-IDF vocabulary:", self.vectorizer.get_feature_names_out()[:30])
-
-        #event_text = (
-        #    self.events_df["event_type"].fillna("").astype(str)
-        #    + " "
-        #    + self.events_df["description"].fillna("").astype(str)
-        #)
-
-        #print("Sample event text:", event_text.iloc[0])
-
         event_scores = self.calculate_hobby_scores()
         event_zip_heap = []
 
@@ -110,13 +97,11 @@ class RecommendationEngine():
         home_zip = str(self.user_profile.home_zip_code)
         desired_zips = [str(zip_code) for zip_code in self.user_profile.desired_zip_codes]
 
+
         # Loop through events
         for i in range(len(self.events_df)):
             event_id = self.events_df.iloc[i]["event_id"]
             event = get_event(event_id)
-
-            print("Event ID:", event_id)
-            print("Database event:", event)
 
             if event is None:
                 continue
@@ -174,9 +159,6 @@ class RecommendationEngine():
         for i in range(len(self.events_df)):
             event_id = self.events_df.iloc[i]["event_id"]
             event = get_event(event_id)
-
-            print("Event ID:", event_id)
-            print("Database event:", event)
 
             if event is None:
                 continue

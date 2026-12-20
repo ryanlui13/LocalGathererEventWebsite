@@ -292,6 +292,7 @@ async def load_recommendation_profile(user_id: int):
         hobbies_rated=profile_data.get("hobbies_rated", {})
     )
 
+    #test
     events = get_all_events()
     events_df = pd.DataFrame(events)
 
@@ -330,8 +331,8 @@ async def get_hobby_recommendations(user_id: int):
             {
                 "score": float(-score),
                 "event_name": event_name,
-                "zip_code": zip_code,
-                "event_location": location
+                "zip_code": None if pd.isna(zip_code) else zip_code,
+                "event_location": None if pd.isna(location) else location
             }
             for score, event_name, zip_code, location in recommendations
         ]
@@ -356,3 +357,5 @@ async def get_location_recommendations(user_id: int):
             for score, event_name, zip_code, location in recommendations
         ]
     }
+
+#asyncio.run(test_profile())

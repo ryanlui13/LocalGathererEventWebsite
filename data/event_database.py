@@ -12,6 +12,7 @@ def create_tables():
             CREATE TABLE IF NOT EXISTS user_events (
                 event_id TEXT PRIMARY KEY,
                 event_name TEXT NOT NULL,
+                event_type TEXT,
                 max_capacity INTEGER,
                 open_registration TEXT,
                 start_date_time TEXT NOT NULL,
@@ -75,6 +76,7 @@ def create_tables():
         """)
 
 #add data to sql database
+# add data to SQL database
 def insert_parks_events(events_df):
     with sqlite3.connect(DB_PATH) as conn:
         conn.executemany(
@@ -82,6 +84,7 @@ def insert_parks_events(events_df):
             INSERT OR REPLACE INTO user_events (
                 event_id,
                 event_name,
+                event_type,
                 max_capacity,
                 open_registration,
                 start_date_time,
@@ -91,12 +94,13 @@ def insert_parks_events(events_df):
                 description,
                 organizer_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 (
                     str(row.event_id),
                     row.event_name,
+                    row.event_type,
                     row.max_capacity,
                     row.open_registration,
                     row.start_date_time,
@@ -606,4 +610,6 @@ def delete_event(event_id, user_id):
             return "forbidden"
 
         conn.execute("DELETE FROM user_events WHERE event_id = ?", (event_id,))
-        return "deleted" 
+        return "deleted"
+
+ 

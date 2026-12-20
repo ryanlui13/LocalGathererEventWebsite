@@ -85,14 +85,21 @@ class CulturalOrg(Base):
 # 4. LOAD & CLEAN FUNCTIONS
 import time
 
+MAX_ATTEMPTS = 5
+RETRY_DELAY = 2
+
+
 def fetch_park_events():
-    for attempt in range(3):
+    for attempt in range(MAX_ATTEMPTS):
         try:
             response = requests.get(
                 PARKS_EVENTS_URL,
                 params={"$limit": 100},
                 timeout=60
             )
+
+            print("API status code:", response.status_code)
+            print("API response:", response.text[:500])
 
             response.raise_for_status()
 
@@ -102,15 +109,22 @@ def fetch_park_events():
             if response.status_code != 503:
                 raise
 
-            print(f"API unavailable. Attempt {attempt + 1}/3")
+            print(
+                f"API unavailable. Attempt {attempt + 1}/{MAX_ATTEMPTS}"
+            )
 
         except requests.exceptions.RequestException as e:
             print(f"Request failed: {e}")
 
-        if attempt < 2:
-            time.sleep(5)
+        if attempt < MAX_ATTEMPTS - 1:
+            delay = RETRY_DELAY * (2 ** attempt)
+            print(f"Retrying in {delay} seconds...")
+            time.sleep(delay)
 
-    raise RuntimeError("NYC Parks API unavailable after 3 attempts.")
+    raise RuntimeError(
+        f"NYC Parks API unavailable after {MAX_ATTEMPTS} attempts."
+    )
+
 
 #old
 #def fetch_park_events():
@@ -201,12 +215,19 @@ def add_event_zip_codes(events_df, boundaries):
 def clean_parks_events(events_df, start_date):
     events_df = events_df.copy()
 
-    # 1. Remove events without a registration link
+    print("\n--- EVENT CLEANING SUMMARY ---")
+    print("Initial events:", len(events_df))
+
+    # 1. Remove events without registration links
     events_df["registration_url"] = (
         events_df["registration_url"].fillna("").astype(str).str.strip()
     )
+
+    events_df = events_df[
+        events_df["registration_url"] != ""
+    ].copy()
+
     print("After registration filter:", len(events_df))
-    events_df = events_df[events_df["registration_url"] != ""].copy()
 
     # 2. Replace missing contact phone numbers
     events_df["contact_phone"] = (
@@ -234,13 +255,26 @@ def clean_parks_events(events_df, start_date):
         events_df["endtime"], errors="coerce"
     )
 
-    # 5. Filter events from the target start date onwards
+    # 5. Filter upcoming events
     current_time = pd.Timestamp.now()
     cutoff_date = max(current_time, pd.to_datetime(start_date))
 
     events_df = events_df[
         events_df["parsed_start_date"] >= cutoff_date
     ].copy()
+
+    print("After upcoming events filter:", len(events_df))
+    print("Current time:", current_time)
+    print("Cutoff date:", cutoff_date)
+
+    # After filtering events without registration URLs
+    print("After registration URL filter:", len(events_df))
+
+    # After filtering events by upcoming start date
+    print("After upcoming events filter:", len(events_df))
+
+    # At the very end, before returning
+    print("Final cleaned events:", len(events_df))
 
     print("After date filter:", len(events_df))
     print("Current time:", current_time)
@@ -347,20 +381,28 @@ def clean_orgs_data(orgs_df: pd.DataFrame) -> pd.DataFrame:
 
 #    print("\n🎉 Seeding complete!")
 
-__name__ = "__main__"
 if __name__ == "__main__":
     raw_events = fetch_park_events()
+    print("Total events:", len(raw_events))
+    print("Missing GUIDs:", raw_events["guid"].isna().sum())
+    print("Duplicate GUIDs:", raw_events["guid"].duplicated().sum())
 
-    print("Coordinate column exists:", "coordinates" in raw_events.columns)
-    print("Coordinate values:")
-    print(raw_events["coordinates"].head(10).to_list())
-    print("Coordinate data types:")
-    print(raw_events["coordinates"].isna().sum())
-    print(raw_events["coordinates"].dtype)
+    #print("Coordinate column exists:", "coordinates" in raw_events.columns)
+    #print("Coordinate values:")
+    #print(raw_events["coordinates"].head(10).to_list())
+    #print("Coordinate data types:")
+    #print(raw_events["coordinates"].isna().sum())
+    #print(raw_events["coordinates"].dtype)
 
     start_date = "2026-12-08"
+    print("Raw events fetched:", len(raw_events))
     clean_events = clean_parks_events(raw_events, start_date)
-    insert_parks_events(clean_events)
+    print(clean_events.columns.tolist())
+    print(clean_events[["event_name", "event_type"]].head())
+    
+    #insert_parks_events(clean_events)
+    print("Clean events ready for insertion:", len(clean_events))
+    
     # TEST HOBBY-BASED RECOMMENDATIONS
     # Test recommendation engine using Ryan's existing profile
     test_user = UserProfile(
@@ -391,7 +433,7 @@ if __name__ == "__main__":
     print("event_type" in raw_events.columns)
 
     print("\nDoes description exist?")
-    print("description" in raw_events.columns)
+    #print("description" in raw_events.columns)
 
     print("\nCleaned event dataset")
     print(clean_events.columns.tolist())
@@ -399,19 +441,19 @@ if __name__ == "__main__":
     # Initialize recommendation engine with profile and cleaned events
     recommendation_engine = RecommendationEngine(test_user, clean_events)
     print("\nEvents passed to engine:", len(recommendation_engine.events_df))
-    print("\nSample event text:")
-    print(
-        recommendation_engine.events_df[
-            ["event_type", "description"]
-        ].head(10).to_string(index=False)
-    )
+    
+    #test sample text is completed
+    #print("\nSample event text:")
+    #for _, event in recommendation_engine.events_df.head(3).iterrows():
+    #    print("Event type:", event["event_type"])
+    #    print("Description:", str(event["description"])[:150], "...")
 
-    print("\nTF-IDF vocabulary:")
-    print(recommendation_engine.vectorizer.fit(
-        recommendation_engine.events_df["event_type"].fillna("").astype(str)
-        + " "
-        + recommendation_engine.events_df["description"].fillna("").astype(str)
-    ).vocabulary_)
+    #print("\nTF-IDF vocabulary:")
+    #print(recommendation_engine.vectorizer.fit(
+    #    recommendation_engine.events_df["event_type"].fillna("").astype(str)
+    #    + " "
+    #    + recommendation_engine.events_df["description"].fillna("").astype(str)
+    #).vocabulary_)
 
     print("\nHobby scores:")
     print(recommendation_engine.calculate_hobby_scores())
@@ -426,22 +468,22 @@ if __name__ == "__main__":
     for recommendation in zip_recommendations:
         print(recommendation)
 
-    print("\nHobby-based recommendations:")
-    for recommendation in hobby_recommendations:
-        print(recommendation)
+    #print("\nHobby-based recommendations:")
+    #for recommendation in hobby_recommendations:
+    #    print(recommendation)
 
-    print("checking for duplicates: ", clean_events["event_id"].duplicated().sum())
-    print("inspecting for duplicated event:", 
-        clean_events[
-            clean_events["event_name"] == "A Christmas Carol at the Merchant's House"
-        ][["event_id", "event_name", "start_date_time", "event_location"]]
-    )
+    #print("checking for duplicates: ", clean_events["event_id"].duplicated().sum())
+    #print("inspecting for duplicated event:", 
+    #    clean_events[
+    #        clean_events["event_name"] == "A Christmas Carol at the Merchant's House"
+    #    ][["event_id", "event_name", "start_date_time", "event_location"]]
+    #)
 
-    print("is this a duplicated event?: ", 
-        clean_events[
-            clean_events["event_name"] == "A Christmas Carol at the Merchant's House"
-        ][["event_id", "event_name", "start_date_time", "end_date_time"]]
-    )
+    #print("is this a duplicated event?: ", 
+    #    clean_events[
+    #        clean_events["event_name"] == "A Christmas Carol at the Merchant's House"
+    #    ][["event_id", "event_name", "start_date_time", "end_date_time"]]
+    #)
 
     #print(clean_events[["event_name", "zip_code"]])
     #print("Final event count:", len(clean_events))

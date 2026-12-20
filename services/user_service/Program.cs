@@ -23,14 +23,16 @@ app.MapGet("/", () => "UserService is running");
 // Returns:  200 OK with the new UserID
 //           400 Bad Request if the email or password is invalid
 //           409 Conflict if the email is already registered
-app.MapPost("/signup", async (SignupRequest req, PasswordDb db) => 
+app.MapPost("/signup", async (SignupRequest req, PasswordDb db) =>
 {
     var email = req.Email.Trim().ToLowerInvariant();
 
     if (!email.Contains('@'))
         return Results.BadRequest("Invalid email.");
+
     if (req.Password.Length < 8)
         return Results.BadRequest("Bad password.");
+
     if (await db.Credentials.AnyAsync(t => t.Email == email))
         return Results.Conflict("Email already registered.");
 
@@ -38,10 +40,17 @@ app.MapPost("/signup", async (SignupRequest req, PasswordDb db) =>
     db.Credentials.Add(newCred);
     await db.SaveChangesAsync();
 
-    db.Profiles.Add(new UserProfile { UserID = newCred.UserID, DisplayName = req.DisplayName });
+    var newProfile = new UserProfile
+    {
+        UserID = newCred.UserID,
+        Name = req.DisplayName,
+        Email = email
+    };
+
+    db.Profiles.Add(newProfile);
     await db.SaveChangesAsync();
 
-    return Results.Ok(new{newCred.UserID});
+    return Results.Ok(new { user_id = newCred.UserID });
 });
 
 
@@ -65,14 +74,17 @@ app.MapPost("/login", async (LoginRequest req, PasswordDb db) =>
 // Retrieves the public profile of the specified user.
 // Returns:  200 OK with the profile
 //           404 Not Found if no profile exists
-app.MapGet("/profiles/{userId}", async(int userId, PasswordDb db) => 
+// GET /profiles/{userId}
+app.MapGet("/profiles/{userId}", async (int userId, PasswordDb db) =>
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(t => t.UserID == userId);
-    if (cred is null) return Results.NotFound("No such profile exists");
+    var profile = await db.Profiles
+        .FirstOrDefaultAsync(t => t.UserID == userId);
 
-    return Results.Ok(cred);
+    if (profile is null)
+        return Results.NotFound("No such profile exists.");
 
-}); 
+    return Results.Ok(profile);
+});
 
 
 // POST /change-password
@@ -108,22 +120,47 @@ app.MapPost("/change-password", async(ChangePasswordRequest req, PasswordDb db)=
 // Request:  ChangeProfile (DisplayName?, Introduction?)
 // Returns:  200 OK on success
 //           404 Not Found if no profile exists
-app.MapPut("/profiles/{userId}", async(int userId, ChangeProfile req, PasswordDb db) =>
+app.MapPut("/profiles/{userId}", async (int userId, ChangeProfile req, PasswordDb db) =>
 {
-    var cred = await db.Profiles.FirstOrDefaultAsync(c => c.UserID == userId);
+    var profile = await db.Profiles
+        .FirstOrDefaultAsync(p => p.UserID == userId);
 
-    if (cred is null) return Results.NotFound("No account with that email.");
+    if (profile is null)
+        return Results.NotFound("No such profile exists.");
 
-    if (req.DisplayName is not null)
-        cred.DisplayName = req.DisplayName;
+    if (req.Name is not null)
+        profile.Name = req.Name;
 
-    if (req.Introduction is not null)
-        cred.Introduction = req.Introduction;
+    if (req.Bio is not null)
+        profile.Bio = req.Bio;
+
+    if (req.HomeZipCode is not null)
+        profile.HomeZipCode = req.HomeZipCode;
+
+    if (req.DesiredZipCodes is not null)
+        profile.DesiredZipCodes = req.DesiredZipCodes;
+
+    if (req.EventsViewed is not null)
+        profile.EventsViewed = req.EventsViewed;
+
+    if (req.EventsSaved is not null)
+        profile.EventsSaved = req.EventsSaved;
+
+    if (req.EventsAttended is not null)
+        profile.EventsAttended = req.EventsAttended;
+
+    if (req.EventsDismissed is not null)
+        profile.EventsDismissed = req.EventsDismissed;
+
+    if (req.EventsRated is not null)
+        profile.EventsRated = req.EventsRated;
+
+    if (req.HobbiesRated is not null)
+        profile.HobbiesRated = req.HobbiesRated;
 
     await db.SaveChangesAsync();
 
     return Results.Ok();
-
 });
 
 // POST /events/{userId}
@@ -153,7 +190,9 @@ app.MapPost("/events/{userId}", async (int userId, EventCreateRequest request, P
         Date = request.Date,
         Time = request.Time,
         ZipCode = request.ZipCode,
-        Capacity = request.Capacity,
+        CurrentCapacity = 0,
+        MaxCapacity = request.Capacity,
+        OpenRegistration = true,
         Description = request.Description,
         UserId = userId
     };
@@ -169,6 +208,16 @@ app.Run();
 record SignupRequest(string Email, string Password, string DisplayName);
 record LoginRequest(string Email, string Password);
 record ChangePasswordRequest(string Email, string OldPassword, string NewPassword);
-record ChangeProfile(string? DisplayName, string? Introduction);
-
+record ChangeProfile(
+    string? Name,
+    string? Bio,
+    string? HomeZipCode,
+    List<string>? DesiredZipCodes,
+    List<int>? EventsViewed,
+    List<int>? EventsSaved,
+    List<int>? EventsAttended,
+    List<int>? EventsDismissed,
+    Dictionary<int, int>? EventsRated,
+    Dictionary<string, int>? HobbiesRated
+);
 record EventCreateRequest(string Title, string Date, string Time, string ZipCode, int Capacity, string Description, string Password);
