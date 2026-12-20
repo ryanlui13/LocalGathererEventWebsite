@@ -38,8 +38,6 @@ async function handleProfileUpdate(event, userId) {
 
 }
 
-
-
 //re-authenticate when someone posts/creates an event. 
 const eventForm = document.getElementById("event-form");
 

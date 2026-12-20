@@ -45,14 +45,14 @@ These tests replace the database with a fake (`fake_db`) and replace the hobby s
 | Event near full capacity | 9, 10 and 11 RSVPs with capacity 10 | Included at 9; excluded at 10 and 11 | `test_event_below_capacity_included`, `test_event_at_capacity_excluded`, `test_over_capacity_event_excluded` |
 | Capacity of 0 | Capacity 0, 0 RSVPs | Event excluded | `test_zero_capacity_event_excluded` |
 | No capacity limit | Capacity `None`, 500 RSVPs | Event included | `test_no_capacity_limit_included` |
-| Event not found in the database | `get_event` returns `None` | Event excluded | `test_missing_event_excluded` |
+| Event with no zip code | Zip `None` | Event excluded | `test_event_without_zip_excluded` |
 | More than 10 matching events | 15 events | Only the top 10 returned | `test_returns_at_most_ten` |
 | Exactly 10 matching events | 10 events | All 10 returned | `test_exactly_ten_events_all_returned` |
 | No events at all | Empty event table | Empty list | `test_no_events_returns_empty_list` |
 
 - **Edge cases:** `test_event_below_capacity_included`, `test_event_at_capacity_excluded`, `test_over_capacity_event_excluded` (capacity limit), `test_exactly_ten_events_all_returned` (10-result limit), `test_home_zip_wins_when_also_desired` (zip in both lists)
 - **Forced errors:** None. This method is designed to skip invalid events rather than raise errors. Also the null tests below show that it handles these without crashing.
-- **Null / zero / empty:** `test_no_capacity_limit_included` (null), `test_missing_event_excluded` (null), `test_zero_capacity_event_excluded` (zero), `test_no_events_returns_empty_list` (empty)
+- **Null / zero / empty:** `test_no_capacity_limit_included` (null), `test_event_without_zip_excluded` (null), `test_zero_capacity_event_excluded` (zero), `test_no_events_returns_empty_list` (empty)
 
 ## Tests
 

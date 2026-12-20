@@ -48,9 +48,6 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Run tests
-        run: npm test
-
       # ---- Python unit tests ----
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -62,3 +59,51 @@ jobs:
 
       - name: Run Python tests
         run: pytest -v services/event_recommendations/test
+
+  # ---- Continuous deployment ----
+  # Runs only after every test and lint step above has passed, and only for a push
+  # to the default branch (never for pull requests or other branches).
+  # The "environment" below is what creates the entry on the repository's
+  # Deployments page.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: http://3.20.79.126:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy the repository to the server
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          # .env, the virtualenv, backups and the live SQLite data stay on the server.
+          rsync -az --delete \
+            --exclude '.git' --exclude 'node_modules' --exclude '.env' \
+            --exclude '.venv' --exclude 'backups' --exclude 'data/sqlite.db' \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            ./ "$EC2_USER@$EC2_HOST:~/localgather/"
+          # Starting copy of the database, used only if the server has none.
+          scp -i ~/.ssh/deploy_key data/sqlite.db "$EC2_USER@$EC2_HOST:~/sqlite.seed.db"
+
+      - name: Build and restart on the server
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" 'bash ~/localgather/deploy/deploy.sh'

@@ -4,17 +4,29 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Log In - LocalGather</title>
-        <link rel="stylesheet" href="account.css">
+        <link rel="stylesheet" href="css/index.css">
+        <link rel="stylesheet" href="css/account.css">
     </head>
 
     <body>
-        <h1>LocalGather</h1>
-        <div class="auth-bar">
-            <span id="login-status" class="login-status">You are not logged in.</span>
-            <button type="button" class="logout-button" style="display: none;">Log Out</button>
-        </div>
-        <a href="index.html" class="btn">Back to Home</a>
+        <header class="site-header">
+            <div class="wordmark">
+                <span class="logo-mark" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </span>
+                <h1>LocalGather</h1>
+            </div>
 
+            <div class="auth-bar">
+                <span id="login-status" class="login-status">You are not logged in.</span>
+                <button type="button" class="logout-button" style="display: none;">Log Out</button>
+            </div>
+        </header>
+
+        <nav class="nav-bar">
+            <a href="index.html" class="btn">Back to Home</a>
+            <a href="account.html" class="btn">My Account</a>
+        </nav>
 
         <section id="login">
             <h2>Log In</h2>
@@ -27,7 +39,7 @@
                     <label for="login-password">Password</label>
                     <input type="password" id="login-password" autocomplete="current-password" required>
                 </div>
-                <button type="submit">Log In</button>
+                <button type="submit" class="btn-primary">Log In</button>
             </form>
         </section>
 
@@ -46,7 +58,7 @@
                     <label for="signup-password">Password (at least 8 characters)</label>
                     <input type="password" id="signup-password" autocomplete="new-password" minlength="8" required>
                 </div>
-                <button type="submit">Sign Up</button>
+                <button type="submit" class="btn-primary">Sign Up</button>
             </form>
         </section>
 
