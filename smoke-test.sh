@@ -30,7 +30,7 @@ echo "Testing $G"
 
 call POST /signup "{\"Email\":\"$EMAIL\",\"Password\":\"secret123\",\"DisplayName\":\"Smoke\"}"
 check "signup" 200 "$STATUS"
-USER_ID=$(echo "$BODY" | sed -n 's/.*"userID":\([0-9]*\).*/\1/p')
+USER_ID=$(echo "$BODY" | sed -nE 's/.*"user_?[iI][dD]":([0-9]+).*/\1/p')
 if [ -z "$USER_ID" ]; then
   echo "FAIL  could not read userID from signup response: $BODY"
   exit 1
