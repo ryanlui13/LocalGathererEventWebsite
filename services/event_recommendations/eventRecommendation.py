@@ -115,6 +115,7 @@ class RecommendationEngine():
             event_name = event_row["event_name"]
             zip_value = event_row["zip_code"]
             location = event_row["event_location"]
+            start_date_time = event_row["start_date_time"]
 
             # Skip events without a ZIP code
             if pd.isna(zip_value):
@@ -134,7 +135,7 @@ class RecommendationEngine():
 
             heapq.heappush(
                 event_zip_heap,
-                (-score, event_name, zip_code, location)
+                (-score, event_name, zip_code, location, start_date_time)
             )
 
         zip_code_events = []
@@ -167,8 +168,9 @@ class RecommendationEngine():
             event_name = event_row["event_name"]
             zip_value = event_row["zip_code"]
             location = event_row["event_location"]
+            start_date_time = event_row["start_date_time"]
     
-                # Skip events without a ZIP code
+            # Skip events without a ZIP code
             if pd.isna(zip_value):
                 continue
     
@@ -178,7 +180,7 @@ class RecommendationEngine():
 
             heapq.heappush(
                 hobbies_heap,
-                (-score, event_name, zip_code, location)
+                (-score, event_name, zip_code, location, start_date_time)
             )
     
         hobbies_events = []

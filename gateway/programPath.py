@@ -332,9 +332,10 @@ async def get_hobby_recommendations(user_id: int):
                 "score": float(-score),
                 "event_name": event_name,
                 "zip_code": None if pd.isna(zip_code) else zip_code,
-                "event_location": None if pd.isna(location) else location
+                "event_location": None if pd.isna(location) else location,
+                "start_date_time": None if pd.isna(start_date_time) else start_date_time
             }
-            for score, event_name, zip_code, location in recommendations
+            for score, event_name, zip_code, location, start_date_time in recommendations
         ]
     }
 
@@ -351,10 +352,11 @@ async def get_location_recommendations(user_id: int):
             {
                 "score": float(-score),
                 "event_name": event_name,
-                "zip_code": zip_code,
-                "event_location": location
+                "zip_code": None if pd.isna(zip_code) else zip_code,
+                "event_location": None if pd.isna(location) else location,
+                "start_date_time": None if pd.isna(start_date_time) else start_date_time
             }
-            for score, event_name, zip_code, location in recommendations
+            for score, event_name, zip_code, location, start_date_time in recommendations
         ]
     }
 

@@ -254,16 +254,6 @@ async function loadAccountProfile() {
 
         displayHobbyRatings();
 
-        // Populate event activity.
-        displayEventList("events-viewed", profile.events_viewed);
-        displayEventList("events-saved", profile.events_saved);
-        displayEventList("events-attended", profile.events_attended);
-        displayEventList("events-dismissed", profile.events_dismissed);
-
-        // Populate ratings.
-        displayRatings("events-rated", profile.events_rated);
-        displayRatings("hobbies-rated", profile.hobbies_rated);
-
     } catch (error) {
         console.error("Profile loading error:", error);
         profileView.textContent = "Unable to load your profile. Please try again.";
@@ -362,8 +352,85 @@ function removeHobbyRating(hobby) {
     displayHobbyRatings();
 }
 
-// ---- ZIP Code Recommendations ----------------------------
+// ---- Hobby-Based Recommendations ----------------------------
+async function loadHobbyRecommendations() {
+    const container = document.getElementById("hobby-recommendations-list");
 
+    // Only run on pages containing the recommendation section.
+    if (!container) return;
+
+    const userId = getUserId();
+
+    if (!userId) {
+        container.textContent = "Please log in to see your recommendations.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/users/${userId}/recommendations/hobbies`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load hobby recommendations.");
+        }
+
+        const data = await response.json();
+        const recommendations = data.recommendations || [];
+
+        container.innerHTML = "";
+
+        // Remove duplicate events.
+        const uniqueRecommendations = [
+            ...new Map(
+                recommendations.map(event => [
+                    `${event.event_name}|${event.zip_code}|${event.event_location}`,
+                    event
+                ])
+            ).values()
+        ];
+
+        if (uniqueRecommendations.length === 0) {
+            container.textContent = "No hobby-based recommendations found.";
+            return;
+        }
+
+        uniqueRecommendations.forEach(event => {
+            const card = document.createElement("div");
+            card.className = "recommendation-card";
+
+            const name = document.createElement("h3");
+            name.textContent = event.event_name;
+
+            const location = document.createElement("p");
+            location.textContent =
+                `Location: ${event.event_location || "Not available"}`;
+
+            const zip = document.createElement("p");
+            zip.textContent =
+                `ZIP Code: ${event.zip_code || "Not available"}`;
+
+            const date = document.createElement("p");
+            date.textContent = event.start_date_time
+                ? `Date: ${new Date(event.start_date_time).toLocaleString()}`
+                : "Date: Not available";
+
+            card.appendChild(date);
+            card.appendChild(name);
+            card.appendChild(location);
+            card.appendChild(zip);
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Hobby recommendation error:", error);
+        container.textContent =
+            "Unable to load hobby recommendations. Please try again.";
+    }
+}
+
+// ---- ZIP Code Recommendations ----------------------------
 async function loadLocationRecommendations() {
     const container = document.getElementById("location-recommendations-list");
 
@@ -419,6 +486,12 @@ async function loadLocationRecommendations() {
             const zip = document.createElement("p");
             zip.textContent = `ZIP Code: ${event.zip_code || "Not available"}`;
 
+            const date = document.createElement("p");
+            date.textContent = event.start_date_time
+                ? `Date: ${new Date(event.start_date_time).toLocaleString()}`
+                : "Date: Not available";
+
+            card.appendChild(date);
             card.appendChild(name);
             card.appendChild(location);
             card.appendChild(zip);
@@ -452,12 +525,6 @@ function displayEventList(elementId, events) {
     });
 }
 
-// Display event activity
-displayEventList("events-viewed", profile.events_viewed);
-displayEventList("events-saved", profile.events_saved);
-displayEventList("events-attended", profile.events_attended);
-displayEventList("events-dismissed", profile.events_dismissed);
-
 // Display event ratings
 function displayRatings(elementId, ratings) {
     const list = document.getElementById(elementId);
@@ -480,9 +547,6 @@ function displayRatings(elementId, ratings) {
     });
 }
 
-displayRatings("events-rated", profile.events_rated);
-displayRatings("hobbies-rated", profile.hobbies_rated);
-
 // Delegated so it works even if this script loads before the button exists.
 document.addEventListener("click", function(event) {
     if (event.target && event.target.classList && event.target.classList.contains("logout-button")) {
@@ -496,10 +560,12 @@ if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
         showLoginStatus();
         loadLocationRecommendations();
+        loadHobbyRecommendations();
         loadAccountProfile();
     });
 } else {
     showLoginStatus();
     loadLocationRecommendations();
+    loadHobbyRecommendations();
     loadAccountProfile();
 }
