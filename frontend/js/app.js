@@ -1,4 +1,5 @@
 const API_BASE = `http://${window.location.hostname}:8000/api`;
+let accountHobbyRatings = {};
 
 // The logged-in user's id, saved in the browser after login.
 function getUserId() {
@@ -15,7 +16,7 @@ async function handleProfileUpdate(event, userId) {
     };
 
     try {
-        const response = await fetch(`${API_BASE}/profiles/${userId}`, {
+        const response = await fetch(`${API_BASE}/recommendations/${userId}/profile`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json"
@@ -36,6 +37,8 @@ async function handleProfileUpdate(event, userId) {
     }
 
 }
+
+
 
 //re-authenticate when someone posts/creates an event. 
 const eventForm = document.getElementById("event-form");
@@ -205,6 +208,218 @@ if (signupForm) {
     });
 }
 
+// ---- Account Profile --------------------------------------
+
+async function loadAccountProfile() {
+    const profileView = document.getElementById("profile-view");
+
+    // Only run on the account page.
+    if (!profileView) return;
+
+    const userId = getUserId();
+
+    if (!userId) {
+        profileView.textContent = "Please log in to view your profile.";
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/profiles/${userId}`);
+
+        if (!response.ok) {
+            throw new Error("Failed to retrieve profile.");
+        }
+
+        const profile = await response.json();
+
+        // Update displayed profile information.
+        document.getElementById("view-name").textContent = profile.name;
+        document.getElementById("view-email").textContent = profile.email;
+        document.getElementById("view-zip").textContent = profile.home_zip_code;
+        document.getElementById("view-bio").textContent = profile.bio || "";
+
+        // Populate edit form with actual profile information.
+        document.getElementById("edit-name").value = profile.name;
+        document.getElementById("edit-email").value = profile.email;
+        document.getElementById("edit-zip").value = profile.home_zip_code;
+        document.getElementById("edit-bio").value = profile.bio || "";
+
+        // Load ZIP code inputs
+        document.getElementById("home-zip-input").value =
+            profile.home_zip_code || "";
+
+        document.getElementById("desired-zips-input").value =
+            (profile.desired_zip_codes || []).join(", ");
+
+        // Load existing hobby ratings
+        accountHobbyRatings = profile.hobbies_rated || {};
+
+        displayHobbyRatings();
+
+    } catch (error) {
+        console.error("Profile loading error:", error);
+    }
+}
+
+
+function displayHobbyRatings() {
+    const list = document.getElementById("hobby-ratings-list");
+    list.innerHTML = "";
+
+    Object.entries(accountHobbyRatings).forEach(([hobby, rating]) => {
+        const item = document.createElement("li");
+        item.textContent = `${hobby}: ${rating}/5`;
+        list.appendChild(item);
+    });
+
+    if (Object.keys(accountHobbyRatings).length === 0) {
+        list.textContent = "No hobby ratings yet.";
+    }
+}
+
+function addHobbyRating() {
+    const hobby = document.getElementById("hobby-name-input")
+        .value.trim();
+
+    const rating = parseInt(
+        document.getElementById("hobby-rating-input").value
+    );
+
+    if (!hobby) {
+        alert("Please enter a hobby.");
+        return;
+    }
+
+    // Add or update the hobby rating
+    accountHobbyRatings[hobby] = rating;
+
+    displayHobbyRatings();
+
+    document.getElementById("hobby-name-input").value = "";
+}
+// ---- ZIP Code Recommendations ----------------------------
+
+async function loadLocationRecommendations() {
+    const container = document.getElementById("location-recommendations-list");
+
+    // Only run on pages containing the recommendation section.
+    if (!container) return;
+
+    const userId = getUserId();
+
+    if (!userId) {
+        container.textContent = "Please log in to see your recommendations.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/users/${userId}/recommendations/location`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load recommendations.");
+        }
+
+        const data = await response.json();
+        const recommendations = data.recommendations || [];
+
+        container.innerHTML = "";
+
+        // Temporarily remove duplicate event entries.
+        const uniqueRecommendations = [
+            ...new Map(
+                recommendations.map(event => [
+                    `${event.event_name}|${event.zip_code}|${event.event_location}`,
+                    event
+                ])
+            ).values()
+        ];
+
+        if (uniqueRecommendations.length === 0) {
+            container.textContent = "No location-based recommendations found.";
+            return;
+        }
+
+        uniqueRecommendations.forEach(event => {
+            const card = document.createElement("div");
+            card.className = "recommendation-card";
+
+            const name = document.createElement("h3");
+            name.textContent = event.event_name;
+
+            const location = document.createElement("p");
+            location.textContent = `Location: ${event.event_location || "Not available"}`;
+
+            const zip = document.createElement("p");
+            zip.textContent = `ZIP Code: ${event.zip_code || "Not available"}`;
+
+            card.appendChild(name);
+            card.appendChild(location);
+            card.appendChild(zip);
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Recommendation error:", error);
+        container.textContent = "Unable to load recommendations. Please try again.";
+    }
+}
+
+
+// Display ZIP codes
+document.getElementById("account-home-zip").textContent =
+    profile.home_zip_code;
+
+document.getElementById("account-desired-zips").textContent =
+    profile.desired_zip_codes.join(", ") || "None";
+
+// Helper to display event ID lists
+function displayEventList(elementId, events) {
+    const list = document.getElementById(elementId);
+    list.innerHTML = "";
+
+    if (!events || events.length === 0) {
+        list.textContent = "None";
+        return;
+    }
+
+    events.forEach(eventId => {
+        const item = document.createElement("li");
+        item.textContent = `Event ID: ${eventId}`;
+        list.appendChild(item);
+    });
+}
+
+// Display event activity
+displayEventList("events-viewed", profile.events_viewed);
+displayEventList("events-saved", profile.events_saved);
+displayEventList("events-attended", profile.events_attended);
+displayEventList("events-dismissed", profile.events_dismissed);
+
+// Display event ratings
+function displayRatings(elementId, ratings) {
+    const list = document.getElementById(elementId);
+    list.innerHTML = "";
+
+    const entries = Object.entries(ratings || {});
+
+    if (entries.length === 0) {
+        list.textContent = "None";
+        return;
+    }
+
+    entries.forEach(([name, rating]) => {
+        const item = document.createElement("li");
+        item.textContent = `${name}: ${rating}/5`;
+        list.appendChild(item);
+    });
+}
+
+displayRatings("events-rated", profile.events_rated);
+displayRatings("hobbies-rated", profile.hobbies_rated);
+
 // Delegated so it works even if this script loads before the button exists.
 document.addEventListener("click", function(event) {
     if (event.target && event.target.classList && event.target.classList.contains("logout-button")) {
@@ -215,7 +430,13 @@ document.addEventListener("click", function(event) {
 });
 
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", showLoginStatus);
+    document.addEventListener("DOMContentLoaded", function() {
+        showLoginStatus();
+        loadLocationRecommendations();
+        loadAccountProfile();
+    });
 } else {
     showLoginStatus();
+    loadLocationRecommendations();
+    loadAccountProfile();
 }

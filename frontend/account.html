@@ -53,6 +53,74 @@
             </form>
         </section>
 
+
+        <!-- ZIP Codes -->
+        <section id="zip-codes">
+            <h2>My ZIP Codes</h2>
+
+            <label for="home-zip-input">Home ZIP Code:</label>
+            <input type="text" id="home-zip-input" placeholder="e.g. 10001">
+
+            <label for="desired-zips-input">Desired ZIP Codes:</label>
+            <input type="text" id="desired-zips-input"
+                placeholder="e.g. 10002, 10003">
+
+            <p>Separate desired ZIP codes with commas.</p>
+        </section>
+
+        <!-- Hobby Ratings -->
+        <section id="hobby-ratings">
+            <h2>My Hobby Ratings</h2>
+
+            <label for="hobby-name-input">Hobby:</label>
+            <input type="text" id="hobby-name-input"
+                placeholder="e.g. Music">
+
+            <label for="hobby-rating-input">Rating:</label>
+            <select id="hobby-rating-input">
+                <option value="5">5 - Love it</option>
+                <option value="4">4 - Like it</option>
+                <option value="3">3 - Neutral</option>
+                <option value="2">2 - Dislike it</option>
+                <option value="1">1 - Strongly dislike it</option>
+            </select>
+
+            <button type="button" onclick="addHobbyRating()">
+                Add Hobby Rating
+            </button>
+
+            <ul id="hobby-ratings-list"></ul>
+        </section>
+
+        <!-- Event Activity -->
+        <section id="event-activity">
+            <h2>My Event Activity</h2>
+
+            <h3>Events Viewed</h3>
+            <ul id="events-viewed"></ul>
+
+            <h3>Events Saved</h3>
+            <ul id="events-saved"></ul>
+
+            <h3>Events Attended</h3>
+            <ul id="events-attended"></ul>
+
+            <h3>Events Dismissed</h3>
+            <ul id="events-dismissed"></ul>
+        </section>
+
+        <!-- Ratings -->
+        <section id="user-ratings">
+            <h2>My Ratings</h2>
+
+            <h3>Event Ratings</h3>
+            <ul id="events-rated"></ul>
+
+            <h3>Hobby Ratings</h3>
+            <ul id="hobbies-rated"></ul>
+        </section>
+
+
         <!-- Event Reservations -->
         <section id="reservations">
             <h2>My Event Reservations</h2>
@@ -194,12 +262,65 @@
                 form.style.display = editing ? "block" : "none";
             }
 
-            function saveProfile() {
-                document.getElementById("view-name").textContent = document.getElementById("edit-name").value;
-                document.getElementById("view-email").textContent = document.getElementById("edit-email").value;
-                document.getElementById("view-zip").textContent = document.getElementById("edit-zip").value;
-                document.getElementById("view-bio").textContent = document.getElementById("edit-bio").value;
-                toggleProfileEdit();
+            async function saveProfile() {
+                const userId = getUserId();
+
+                if (!userId) {
+                    alert("Please log in first.");
+                    return;
+                }
+
+                const homeZip = document.getElementById("home-zip-input")
+                    .value.trim();
+
+                const desiredZips = document.getElementById("desired-zips-input")
+                    .value.split(",")
+                    .map(zip => zip.trim())
+                    .filter(zip => zip !== "");
+
+                const payload = {
+                    Name: document.getElementById("edit-name").value,
+                    Bio: document.getElementById("edit-bio").value,
+                    HomeZipCode: homeZip,
+                    DesiredZipCodes: desiredZips,
+                    HobbiesRated: accountHobbyRatings
+                };
+
+                try {
+                    const response = await fetch(
+                        `${API_BASE}/profiles/${userId}`,
+                        {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(payload)
+                        }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error("Failed to save profile.");
+                    }
+
+                    // Update displayed profile
+                    document.getElementById("view-name").textContent = payload.Name;
+                    document.getElementById("view-zip").textContent = homeZip;
+                    document.getElementById("view-bio").textContent = payload.Bio;
+
+                    document.getElementById("account-home-zip").textContent = homeZip;
+                    document.getElementById("account-desired-zips").textContent =
+                        desiredZips.join(", ") || "None";
+
+                    displayHobbyRatings();
+
+                    toggleProfileEdit();
+
+                    alert("Profile updated successfully!");
+
+                } catch (error) {
+                    console.error("Profile update error:", error);
+                    alert("Could not save your profile. Please try again.");
+                }
             }
 
             function cancelReservation(button) {
